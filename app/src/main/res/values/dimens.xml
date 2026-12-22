@@ -1,0 +1,19 @@
+<resources>
+    <!-- Spacing scale: 4 / 8 / 12 / 16 / 24 dp. -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">24dp</dimen>
+
+    <!-- Screen edge padding and card rules. -->
+    <dimen name="screen_padding">16dp</dimen>
+    <dimen name="card_padding">16dp</dimen>
+    <dimen name="card_gap">12dp</dimen>
+
+    <!-- One corner radius for every rounded surface. -->
+    <dimen name="radius">18dp</dimen>
+
+    <!-- Every tappable control is at least this big. -->
+    <dimen name="touch_target">44dp</dimen>
+</resources>

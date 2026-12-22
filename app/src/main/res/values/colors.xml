@@ -1,0 +1,23 @@
+<resources>
+    <color name="bg_default">#030309</color>
+    <color name="bg_default_deep">#020207</color>
+    <color name="bg_tide">#03070D</color>
+    <color name="bg_tide_deep">#020408</color>
+    <color name="bg_ember">#0A0504</color>
+    <color name="bg_ember_deep">#070302</color>
+    <color name="bg_moss">#050905</color>
+    <color name="bg_moss_deep">#030603</color>
+    <color name="bg_paper">#EBE5CF</color>
+    <color name="bg_paper_deep">#DDD6BD</color>
+    <color name="bg_tide_light">#E6ECF2</color>
+    <color name="bg_tide_light_deep">#D6E0EA</color>
+    <color name="bg_ember_light">#F3E7DC</color>
+    <color name="bg_ember_light_deep">#E5D3C2</color>
+    <color name="bg_moss_light">#EDEFE2</color>
+    <color name="bg_moss_light_deep">#DDE0CD</color>
+    <color name="bg_paper_light">#F2EFE6</color>
+    <color name="bg_paper_light_deep">#E4E0D2</color>
+    <color name="bg_paper_dark">#1B1914</color>
+    <color name="bg_paper_dark_deep">#12110D</color>
+    <color name="ic_launcher_bg">#FFFFFF</color>
+</resources>

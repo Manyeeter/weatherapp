@@ -1,0 +1,34 @@
+# Build outputs
+build/
+app/build/
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Gradle local files
+.gradle/
+local.properties
+
+# Release signing secrets
+keystore.properties
+keystore/
+*.jks
+*.keystore
+
+# IDE files
+.idea/
+*.iml
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Local test helpers
+Testing-Guide-OnePlus-8T.pdf
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local test helper script
+generate_test_guide_pdf.py

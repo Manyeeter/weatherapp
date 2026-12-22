@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_gradient"
+    android:paddingStart="@dimen/screen_padding"
+    android:paddingEnd="@dimen/screen_padding">
+
+    <LinearLayout style="@style/Widget.Header">
+
+        <Button
+            android:id="@+id/btnBack"
+            style="@style/Widget.BackButton"
+            android:contentDescription="@string/back" />
+
+        <TextView
+            style="@style/Text.ScreenTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/space_md"
+            android:text="@string/map_title" />
+    </LinearLayout>
+
+    <!-- Search bar above the map. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/touch_target"
+        android:layout_marginTop="@dimen/card_gap"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/card_bg">
+
+        <EditText
+            android:id="@+id/editMapSearch"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:hint="@string/map_search_hint"
+            android:textColor="?attr/appInputText"
+            android:textColorHint="?attr/appHint"
+            android:textColorHighlight="?attr/appSelectedBg"
+            android:textSize="16sp"
+            android:background="@android:color/transparent"
+            android:paddingStart="@dimen/card_padding"
+            android:paddingEnd="@dimen/space_xs"
+            android:singleLine="true"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="noExcludeDescendants"
+            android:inputType="text" />
+
+        <ImageButton
+            android:id="@+id/btnMapSearch"
+            style="@style/Widget.IconButton"
+            android:layout_marginEnd="@dimen/space_xs"
+            android:contentDescription="@string/search"
+            android:src="@drawable/ic_search" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/mapSearchResults"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <!-- Weather layers. -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_sm"
+        android:scrollbars="none"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:id="@+id/layerStrip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="@dimen/space_sm">
+
+        <com.manyeeter.weatherapp.MapView
+            android:id="@+id/mapView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <ProgressBar
+            android:id="@+id/mapProgress"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_marginTop="@dimen/space_sm"
+            android:indeterminateTint="?attr/appAccent"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="@dimen/space_md"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/btnZoomIn"
+                style="@style/Widget.SoftButton"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:gravity="center"
+                android:text="@string/map_zoom_in_symbol"
+                android:textSize="22sp"
+                android:contentDescription="@string/map_zoom_in" />
+
+            <Button
+                android:id="@+id/btnZoomOut"
+                style="@style/Widget.SoftButton"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:layout_marginTop="@dimen/space_sm"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:padding="0dp"
+                android:gravity="center"
+                android:text="@string/map_zoom_out_symbol"
+                android:textSize="22sp"
+                android:contentDescription="@string/map_zoom_out" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="@dimen/space_md"
+            android:orientation="vertical"
+            android:background="@drawable/card_bg"
+            android:padding="@dimen/space_sm">
+
+            <TextView
+                android:id="@+id/legendTitle"
+                style="@style/Text.Caption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <com.manyeeter.weatherapp.LegendView
+                android:id="@+id/legendView"
+                android:layout_width="140dp"
+                android:layout_height="30dp"
+                android:layout_marginTop="@dimen/space_xs" />
+
+            <TextView
+                android:id="@+id/legendAttribution"
+                style="@style/Text.Caption"
+                android:layout_width="140dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_xs"
+                android:text="@string/map_attribution" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

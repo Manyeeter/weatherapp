@@ -1,0 +1,247 @@
+<resources>
+    <!--
+      Omarchy-inspired themes. Colors come from the Omarchy palette installed on this
+      device (~/.config/omarchy/themes/sandstone/colors.toml) and from the same palette's
+      accent colors. Every theme has a dark and a light variation. The app follows the
+      device dark/light mode by default; the user can override it in Appearance.
+    -->
+    <style name="Theme.WeatherApp" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/bg_default</item>
+        <item name="android:statusBarColor">@color/bg_default</item>
+        <item name="android:navigationBarColor">@color/bg_default_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#7A79D7</item>
+        <item name="appBg">#030309</item>
+        <item name="appBgDeep">#020207</item>
+        <item name="appSurface">#0B0B12</item>
+        <item name="appCard">#14141B</item>
+        <item name="appBorder">#2A2A33</item>
+        <item name="appText">#EBE5CF</item>
+        <item name="appTextSoft">#B0AC9B</item>
+        <item name="appMuted">#63636A</item>
+        <item name="appAccent">#7A79D7</item>
+        <item name="appOnAccent">#030309</item>
+        <item name="appDanger">#C55B48</item>
+        <item name="appInputBg">#111118</item>
+        <item name="appInputText">#EBE5CF</item>
+        <item name="appHint">#63636A</item>
+        <item name="appSelectedBg">#1C1C22</item>
+    </style>
+
+    <!-- Base light variation (cream paper from the Omarchy palette). -->
+    <style name="Theme.WeatherApp.Light" parent="Theme.WeatherApp">
+        <item name="android:windowBackground">@color/bg_paper</item>
+        <item name="android:statusBarColor">@color/bg_paper</item>
+        <item name="android:navigationBarColor">@color/bg_paper_deep</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#7A79D7</item>
+        <item name="appBg">#EBE5CF</item>
+        <item name="appBgDeep">#DDD6BD</item>
+        <item name="appSurface">#F0ECDB</item>
+        <item name="appCard">#F0ECDB</item>
+        <item name="appBorder">#CFC8B0</item>
+        <item name="appText">#030309</item>
+        <item name="appTextSoft">#30303A</item>
+        <item name="appMuted">#63636A</item>
+        <item name="appAccent">#7A79D7</item>
+        <item name="appOnAccent">#030309</item>
+        <item name="appDanger">#C55B48</item>
+        <item name="appInputBg">#F7F3E6</item>
+        <item name="appInputText">#030309</item>
+        <item name="appHint">#63636A</item>
+        <item name="appSelectedBg">#E2DBC4</item>
+    </style>
+
+    <!-- Sandstone: the installed Omarchy theme (violet accent). -->
+    <style name="Theme.WeatherApp.Sandstone" parent="Theme.WeatherApp" />
+
+    <style name="Theme.WeatherApp.Sandstone.Light" parent="Theme.WeatherApp.Light" />
+
+    <!-- Tide: cyan/blue accent. -->
+    <style name="Theme.WeatherApp.Tide" parent="Theme.WeatherApp">
+        <item name="android:windowBackground">@color/bg_tide</item>
+        <item name="android:statusBarColor">@color/bg_tide</item>
+        <item name="android:navigationBarColor">@color/bg_tide_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#988CED</item>
+        <item name="appBg">#03070D</item>
+        <item name="appBgDeep">#020408</item>
+        <item name="appSurface">#081018</item>
+        <item name="appCard">#0C1720</item>
+        <item name="appBorder">#1F2C38</item>
+        <item name="appText">#EBE5CF</item>
+        <item name="appTextSoft">#B0AC9B</item>
+        <item name="appMuted">#63636A</item>
+        <item name="appAccent">#988CED</item>
+        <item name="appOnAccent">#03070D</item>
+        <item name="appDanger">#C55B48</item>
+        <item name="appInputBg">#0B1620</item>
+        <item name="appInputText">#EBE5CF</item>
+        <item name="appHint">#63636A</item>
+        <item name="appSelectedBg">#16242F</item>
+    </style>
+
+    <style name="Theme.WeatherApp.Tide.Light" parent="Theme.WeatherApp.Light">
+        <item name="android:windowBackground">@color/bg_tide_light</item>
+        <item name="android:statusBarColor">@color/bg_tide_light</item>
+        <item name="android:navigationBarColor">@color/bg_tide_light_deep</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#6E66D9</item>
+        <item name="appBg">#E6ECF2</item>
+        <item name="appBgDeep">#D6E0EA</item>
+        <item name="appSurface">#EEF3F8</item>
+        <item name="appCard">#EEF3F8</item>
+        <item name="appBorder">#C6D2DE</item>
+        <item name="appText">#051018</item>
+        <item name="appTextSoft">#2C3A47</item>
+        <item name="appMuted">#5F6B76</item>
+        <item name="appAccent">#6E66D9</item>
+        <item name="appOnAccent">#F0F4F8</item>
+        <item name="appDanger">#C55B48</item>
+        <item name="appInputBg">#F5F8FB</item>
+        <item name="appInputText">#051018</item>
+        <item name="appHint">#5F6B76</item>
+        <item name="appSelectedBg">#D9E4EE</item>
+    </style>
+
+    <!-- Ember: orange accent. -->
+    <style name="Theme.WeatherApp.Ember" parent="Theme.WeatherApp">
+        <item name="android:windowBackground">@color/bg_ember</item>
+        <item name="android:statusBarColor">@color/bg_ember</item>
+        <item name="android:navigationBarColor">@color/bg_ember_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#CE7463</item>
+        <item name="appBg">#0A0504</item>
+        <item name="appBgDeep">#070302</item>
+        <item name="appSurface">#120A08</item>
+        <item name="appCard">#1C110E</item>
+        <item name="appBorder">#38221C</item>
+        <item name="appText">#EBE5CF</item>
+        <item name="appTextSoft">#B0AC9B</item>
+        <item name="appMuted">#63636A</item>
+        <item name="appAccent">#CE7463</item>
+        <item name="appOnAccent">#0A0504</item>
+        <item name="appDanger">#F57C62</item>
+        <item name="appInputBg">#150C0A</item>
+        <item name="appInputText">#EBE5CF</item>
+        <item name="appHint">#63636A</item>
+        <item name="appSelectedBg">#261713</item>
+    </style>
+
+    <style name="Theme.WeatherApp.Ember.Light" parent="Theme.WeatherApp.Light">
+        <item name="android:windowBackground">@color/bg_ember_light</item>
+        <item name="android:statusBarColor">@color/bg_ember_light</item>
+        <item name="android:navigationBarColor">@color/bg_ember_light_deep</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#C2614E</item>
+        <item name="appBg">#F3E7DC</item>
+        <item name="appBgDeep">#E5D3C2</item>
+        <item name="appSurface">#F9F0E7</item>
+        <item name="appCard">#F9F0E7</item>
+        <item name="appBorder">#D9C4B5</item>
+        <item name="appText">#1A0D07</item>
+        <item name="appTextSoft">#4A3529</item>
+        <item name="appMuted">#6F635B</item>
+        <item name="appAccent">#C2614E</item>
+        <item name="appOnAccent">#FFF7F0</item>
+        <item name="appDanger">#B1432E</item>
+        <item name="appInputBg">#FCF5EE</item>
+        <item name="appInputText">#1A0D07</item>
+        <item name="appHint">#6F635B</item>
+        <item name="appSelectedBg">#EBDDD0</item>
+    </style>
+
+    <!-- Moss: gold accent. -->
+    <style name="Theme.WeatherApp.Moss" parent="Theme.WeatherApp">
+        <item name="android:windowBackground">@color/bg_moss</item>
+        <item name="android:statusBarColor">@color/bg_moss</item>
+        <item name="android:navigationBarColor">@color/bg_moss_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#EBB100</item>
+        <item name="appBg">#050905</item>
+        <item name="appBgDeep">#030603</item>
+        <item name="appSurface">#0A110A</item>
+        <item name="appCard">#101A10</item>
+        <item name="appBorder">#243424</item>
+        <item name="appText">#EBE5CF</item>
+        <item name="appTextSoft">#B0AC9B</item>
+        <item name="appMuted">#63636A</item>
+        <item name="appAccent">#EBB100</item>
+        <item name="appOnAccent">#050905</item>
+        <item name="appDanger">#C55B48</item>
+        <item name="appInputBg">#0C150C</item>
+        <item name="appInputText">#EBE5CF</item>
+        <item name="appHint">#63636A</item>
+        <item name="appSelectedBg">#172417</item>
+    </style>
+
+    <style name="Theme.WeatherApp.Moss.Light" parent="Theme.WeatherApp.Light">
+        <item name="android:windowBackground">@color/bg_moss_light</item>
+        <item name="android:statusBarColor">@color/bg_moss_light</item>
+        <item name="android:navigationBarColor">@color/bg_moss_light_deep</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#B58900</item>
+        <item name="appBg">#EDEFE2</item>
+        <item name="appBgDeep">#DDE0CD</item>
+        <item name="appSurface">#F4F6EC</item>
+        <item name="appCard">#F4F6EC</item>
+        <item name="appBorder">#C9CFB8</item>
+        <item name="appText">#0A1104</item>
+        <item name="appTextSoft">#35402B</item>
+        <item name="appMuted">#656A5D</item>
+        <item name="appAccent">#B58900</item>
+        <item name="appOnAccent">#FFFDF3</item>
+        <item name="appDanger">#B1432E</item>
+        <item name="appInputBg">#F8F9F1</item>
+        <item name="appInputText">#0A1104</item>
+        <item name="appHint">#656A5D</item>
+        <item name="appSelectedBg">#E1E5D3</item>
+    </style>
+
+    <!-- Paper: plum accent, paper-white in light mode and warm dark in dark mode. -->
+    <style name="Theme.WeatherApp.Paper.Light" parent="Theme.WeatherApp.Light">
+        <item name="android:windowBackground">@color/bg_paper_light</item>
+        <item name="android:statusBarColor">@color/bg_paper_light</item>
+        <item name="android:navigationBarColor">@color/bg_paper_light_deep</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:colorAccent">#B668B4</item>
+        <item name="appBg">#F2EFE6</item>
+        <item name="appBgDeep">#E4E0D2</item>
+        <item name="appSurface">#F8F6EF</item>
+        <item name="appCard">#F8F6EF</item>
+        <item name="appBorder">#D5CFBE</item>
+        <item name="appText">#1A1A1F</item>
+        <item name="appTextSoft">#3A3A44</item>
+        <item name="appMuted">#63636A</item>
+        <item name="appAccent">#B668B4</item>
+        <item name="appOnAccent">#FFF8FF</item>
+        <item name="appDanger">#C55B48</item>
+        <item name="appInputBg">#FBFAF5</item>
+        <item name="appInputText">#1A1A1F</item>
+        <item name="appHint">#63636A</item>
+        <item name="appSelectedBg">#E7E3D6</item>
+    </style>
+
+    <style name="Theme.WeatherApp.Paper.Dark" parent="Theme.WeatherApp">
+        <item name="android:windowBackground">@color/bg_paper_dark</item>
+        <item name="android:statusBarColor">@color/bg_paper_dark</item>
+        <item name="android:navigationBarColor">@color/bg_paper_dark_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#E386E6</item>
+        <item name="appBg">#1B1914</item>
+        <item name="appBgDeep">#12110D</item>
+        <item name="appSurface">#24211A</item>
+        <item name="appCard">#2A261E</item>
+        <item name="appBorder">#403B2F</item>
+        <item name="appText">#EBE5CF</item>
+        <item name="appTextSoft">#B0AC9B</item>
+        <item name="appMuted">#8A877D</item>
+        <item name="appAccent">#E386E6</item>
+        <item name="appOnAccent">#1B1914</item>
+        <item name="appDanger">#F57C62</item>
+        <item name="appInputBg">#24211A</item>
+        <item name="appInputText">#EBE5CF</item>
+        <item name="appHint">#8A877D</item>
+        <item name="appSelectedBg">#332E25</item>
+    </style>
+</resources>

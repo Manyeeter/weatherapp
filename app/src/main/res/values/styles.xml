@@ -1,0 +1,149 @@
+<resources>
+    <!--
+      Shared UI rules for the whole app:
+      - All screens: 16dp side padding, gradient background, same header row.
+      - Cards: card_bg (14dp radius, 1dp border), 16dp padding, 12dp gap.
+      - Type scale: screen title 24sp bold, card title 16sp bold, row title 15sp,
+        body 14sp, label 13sp soft, caption 12sp muted.
+      - Every tappable control is 44dp high (or wide) and uses the same accent tint.
+    -->
+
+    <!-- Header row used on every screen. -->
+    <style name="Widget.Header">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingTop">@dimen/space_md</item>
+    </style>
+
+    <!-- Base styles for the dotted names below (Android resolves the prefix as parent). -->
+    <style name="Widget" />
+    <style name="Text" parent="android:Widget.TextView" />
+
+    <!-- Type scale. -->
+    <style name="Text.ScreenTitle">
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Text.CardTitle">
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Text.RowTitle">
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Text.Body">
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Text.BodySoft">
+        <item name="android:textColor">?attr/appTextSoft</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Text.Label">
+        <item name="android:textColor">?attr/appTextSoft</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Text.Caption">
+        <item name="android:textColor">?attr/appMuted</item>
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Container styles. -->
+    <style name="Widget.Card">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">@dimen/card_gap</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/card_bg</item>
+        <item name="android:padding">@dimen/card_padding</item>
+    </style>
+
+    <!-- Window animation for the add-tile bottom menu. -->
+    <style name="BottomSheetAnim">
+        <item name="android:windowEnterAnimation">@anim/slide_in_bottom</item>
+        <item name="android:windowExitAnimation">@anim/slide_out_bottom</item>
+    </style>
+
+    <!-- Control styles. -->
+    <style name="Widget.IconButton">
+        <item name="android:layout_width">@dimen/touch_target</item>
+        <item name="android:layout_height">@dimen/touch_target</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">centerInside</item>
+        <item name="android:tint">?attr/appAccent</item>
+    </style>
+
+    <style name="Widget.WeatherIcon">
+        <item name="android:tint">?attr/appAccent</item>
+        <item name="android:scaleType">fitCenter</item>
+    </style>
+
+    <style name="Widget.TextButton">
+        <item name="android:layout_width">@dimen/touch_target</item>
+        <item name="android:layout_height">@dimen/touch_target</item>
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">24sp</item>
+    </style>
+
+    <style name="Widget.BackButton">
+        <item name="android:layout_width">@dimen/touch_target</item>
+        <item name="android:layout_height">@dimen/touch_target</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:background">@drawable/soft_button_bg</item>
+        <item name="android:text">@string/back</item>
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">24sp</item>
+    </style>
+
+    <style name="Widget.SoftButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">@dimen/touch_target</item>
+        <item name="android:paddingStart">@dimen/space_lg</item>
+        <item name="android:paddingEnd">@dimen/space_lg</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:background">@drawable/soft_button_bg</item>
+    </style>
+
+    <style name="Widget.DangerButton" parent="Widget.SoftButton">
+        <item name="android:textColor">?attr/appDanger</item>
+    </style>
+
+    <style name="Widget.Radio">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:buttonTint">?attr/appAccent</item>
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Widget.Switch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:thumbTint">?attr/appAccent</item>
+        <item name="android:trackTint">?attr/appBorder</item>
+        <item name="android:textColor">?attr/appText</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+</resources>

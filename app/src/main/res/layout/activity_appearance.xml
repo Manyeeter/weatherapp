@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/bg_gradient"
+    android:paddingStart="@dimen/screen_padding"
+    android:paddingEnd="@dimen/screen_padding">
+
+    <LinearLayout style="@style/Widget.Header">
+
+        <Button
+            android:id="@+id/btnBack"
+            style="@style/Widget.BackButton"
+            android:contentDescription="@string/back" />
+
+        <TextView
+            style="@style/Text.ScreenTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="@dimen/space_md"
+            android:text="@string/appearance" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/space_xl">
+
+            <LinearLayout style="@style/Widget.Card">
+
+                <TextView
+                    style="@style/Text.CardTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/theme_mode" />
+
+                <RadioGroup
+                    android:id="@+id/rgThemeMode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_sm"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/rbModeSystem"
+                        style="@style/Widget.Radio"
+                        android:text="@string/mode_system" />
+
+                    <RadioButton
+                        android:id="@+id/rbModeDark"
+                        style="@style/Widget.Radio"
+                        android:text="@string/mode_dark" />
+
+                    <RadioButton
+                        android:id="@+id/rbModeLight"
+                        style="@style/Widget.Radio"
+                        android:text="@string/mode_light" />
+                </RadioGroup>
+
+                <TextView
+                    style="@style/Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:text="@string/theme_mode_desc" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/themeList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <LinearLayout style="@style/Widget.Card">
+
+                <Switch
+                    android:id="@+id/swTint"
+                    style="@style/Widget.Switch"
+                    android:text="@string/appearance_tint" />
+
+                <TextView
+                    style="@style/Text.Caption"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_xs"
+                    android:text="@string/appearance_tint_desc" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Text.Caption"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_lg"
+                android:text="@string/appearance_note" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

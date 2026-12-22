@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple cloud wireframe in orange, scaled cleanly inside the adaptive safe zone. -->
+    <group
+        android:pivotX="52.5"
+        android:pivotY="58"
+        android:scaleX="0.74"
+        android:scaleY="0.74">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#F08A3C"
+            android:strokeWidth="4.6"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M37.32,66.4 C29.96,66.4 24.44,60.88 24.44,54.44 C24.44,48 29.04,42.48 35.48,42.02 C37.32,34.66 43.76,29.6 51.58,29.6 C60.32,29.6 67.68,36.04 69.06,44.32 C75.04,44.78 80.56,49.38 80.56,55.36 C80.56,61.34 75.5,66.4 69.52,66.4 Z" />
+    </group>
+    <!-- Yellow lightning bolt aligned below the smaller cloud. -->
+    <group
+        android:pivotX="52"
+        android:pivotY="60"
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateY="-2">
+        <path
+            android:fillColor="#F5C518"
+            android:pathData="M53,58 L43,74 L50,74 L47,88 L61,68 L52,68 L58,58 Z" />
+    </group>
+</vector>

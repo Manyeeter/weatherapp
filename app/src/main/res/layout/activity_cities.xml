@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/citiesRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_gradient">
+
+    <!-- Manage Cities view -->
+    <FrameLayout
+        android:id="@+id/managePane"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/screen_padding"
+            android:paddingEnd="@dimen/screen_padding">
+
+            <!-- Normal Manage Cities Header -->
+            <LinearLayout
+                android:id="@+id/normalHeader"
+                style="@style/Widget.Header">
+
+                <Button
+                    android:id="@+id/btnBack"
+                    style="@style/Widget.BackButton"
+                    android:contentDescription="@string/back" />
+
+                <TextView
+                    style="@style/Text.ScreenTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="@dimen/space_md"
+                    android:text="@string/manage_cities_title"
+                    android:textSize="20sp" />
+
+                <ImageButton
+                    android:id="@+id/btnEditMode"
+                    style="@style/Widget.IconButton"
+                    android:tint="?attr/appText"
+                    android:contentDescription="@string/edit_cities"
+                    android:src="@drawable/ic_list_select" />
+            </LinearLayout>
+
+            <!-- Selection / Edit Mode Header -->
+            <LinearLayout
+                android:id="@+id/editHeader"
+                style="@style/Widget.Header"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/btnEditCancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target"
+                    android:gravity="center"
+                    android:paddingEnd="@dimen/space_md"
+                    android:text="@string/cancel"
+                    android:textColor="?attr/appAccent"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/textSelectedCount"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="?attr/appText"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnSelectAll"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/touch_target"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/space_md"
+                    android:text="@string/select_all"
+                    android:textColor="?attr/appAccent"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true" />
+            </LinearLayout>
+
+            <!-- Tappable Search Pill -->
+            <LinearLayout
+                android:id="@+id/searchTrigger"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="@dimen/space_md"
+                android:layout_marginBottom="@dimen/space_sm"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="@dimen/space_md"
+                android:paddingEnd="@dimen/space_md"
+                android:clickable="true"
+                android:focusable="true">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_search"
+                    android:tint="?attr/appMuted"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/space_sm"
+                    android:text="@string/search"
+                    android:textColor="?attr/appHint"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
+            <ScrollView
+                android:id="@+id/citiesScroll"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/citiesList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingBottom="92dp" />
+            </ScrollView>
+
+            <!-- Bottom Delete Action Bar in Edit Mode -->
+            <LinearLayout
+                android:id="@+id/deleteBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:paddingTop="@dimen/space_sm"
+                android:paddingBottom="@dimen/space_md"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/btnDeleteSelected"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingStart="@dimen/space_lg"
+                    android:paddingEnd="@dimen/space_lg"
+                    android:paddingTop="@dimen/space_xs"
+                    android:paddingBottom="@dimen/space_xs"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:id="@+id/imgDeleteTrash"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:src="@drawable/ic_trash"
+                        android:tint="?attr/appText"
+                        android:contentDescription="@null" />
+
+                    <TextView
+                        android:id="@+id/textDeleteLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/delete"
+                        android:textColor="?attr/appText"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Bottom-right Add (+) FAB -->
+        <ImageButton
+            android:id="@+id/btnAddFab"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="20dp"
+            android:layout_marginBottom="24dp"
+            android:scaleType="center"
+            android:src="@drawable/ic_add_plus"
+            android:elevation="6dp"
+            android:contentDescription="@string/add" />
+    </FrameLayout>
+
+    <!-- Search & Quick Picks overlay inside Manage Cities -->
+    <LinearLayout
+        android:id="@+id/searchPane"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/screen_padding"
+        android:paddingEnd="@dimen/screen_padding"
+        android:visibility="gone">
+
+        <LinearLayout
+            style="@style/Widget.Header"
+            android:paddingBottom="@dimen/space_sm">
+
+            <LinearLayout
+                android:id="@+id/searchInputWrap"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="@dimen/space_md"
+                android:paddingEnd="@dimen/space_xs">
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_search"
+                    android:tint="?attr/appMuted"
+                    android:contentDescription="@null" />
+
+                <EditText
+                    android:id="@+id/editCitySearch"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:hint="@string/search"
+                    android:imeOptions="actionSearch"
+                    android:importantForAutofill="noExcludeDescendants"
+                    android:inputType="text"
+                    android:paddingStart="@dimen/space_sm"
+                    android:paddingEnd="@dimen/space_xs"
+                    android:singleLine="true"
+                    android:textColor="?attr/appText"
+                    android:textColorHighlight="?attr/appSelectedBg"
+                    android:textColorHint="?attr/appHint"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/btnClearQuery"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:gravity="center"
+                    android:text="@string/tab_remove"
+                    android:textColor="?attr/appMuted"
+                    android:textSize="15sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnSearchCancel"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/touch_target"
+                android:gravity="center"
+                android:paddingStart="@dimen/space_md"
+                android:text="@string/cancel"
+                android:textColor="?attr/appAccent"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Live search results shown automatically while typing -->
+        <ScrollView
+            android:id="@+id/searchResultsScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/searchResultsList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="@dimen/space_xs"
+                android:paddingBottom="@dimen/space_lg" />
+        </ScrollView>
+
+        <!-- Current city & Top city chips shown before typing -->
+        <ScrollView
+            android:id="@+id/quickPicksScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/quickPicksContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="@dimen/space_md"
+                android:paddingBottom="@dimen/space_lg" />
+        </ScrollView>
+    </LinearLayout>
+</FrameLayout>
