@@ -172,7 +172,10 @@ public final class UpdateChecker {
                     cb.onResult(newer, null);
                 });
             } catch (Exception e) {
-                AppCore.MAIN.post(() -> cb.onResult(null, e));
+                AppCore.MAIN.post(() -> {
+                    prefs.setUpdateLastCheckMs(System.currentTimeMillis());
+                    cb.onResult(null, e);
+                });
             }
         });
     }

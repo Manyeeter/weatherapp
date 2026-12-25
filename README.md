@@ -43,7 +43,11 @@ To install:
     the last 30 days by default; a switch under the layer strip shows older events (up to 1 year)
 - Pull down at the top of a page to refresh (no refresh button)
 - Settings page (gear icon): units (temperature, wind, pressure, precipitation, visibility,
-  clock format), auto-refresh interval, refresh on open, clear cache, about, reset settings
+  clock format), auto-refresh interval, refresh on open, update-check frequency and a manual
+  "Check for updates now" button, clear cache, about, reset settings
+- In-app updates: checks GitHub Releases (daily by default, Off/Daily/Weekly/Monthly). When a newer
+  version exists, it downloads the APK in the app and opens the Android installer (one confirmation
+  tap; Android needs "install unknown apps" permission for self-updates)
 - Appearance menu with Omarchy-based themes (Sandstone, Tide, Ember, Moss, Paper), each with a
   dark and light variation; follows the device dark/light mode automatically, with a
   Follow system / Dark / Light override; weather-tinted background toggle
@@ -68,6 +72,7 @@ Permissions:
 - Internet: needed for weather data and map tiles.
 - Coarse location: used only when you tap the location icon in the search bar. The app does not
   store your location.
+- Install unknown apps: used only for in-app updates from GitHub Releases.
 
 Privacy: the app has no accounts and no tracking. Saved places and settings stay on your device.
 
