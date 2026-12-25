@@ -7,6 +7,7 @@ import org.xmlpull.v1.XmlPullParserFactory;
 
 import java.io.StringReader;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
@@ -29,18 +30,26 @@ public final class HazardEvents {
     public static final String TYPE_FLOOD = "flood";
     public static final String TYPE_CYCLONE = "cyclone";
 
+    public static final int DEFAULT_WINDOW_DAYS = 30;
+    public static final int PAST_WINDOW_DAYS = 365;
+
     private static final String USGS_EQ_URL =
-            "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson";
+            "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_month.geojson";
+    private static final String USGS_EQ_PAST_URL =
+            "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&minmagnitude=2.5&limit=300&starttime=";
     private static final String EMSC_EQ_URL =
             "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=120&minmag=2.5";
+    private static final String EMSC_EQ_PAST_URL =
+            "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=300&minmag=2.5&starttime=";
     private static final String GDACS_SEARCH_BASE =
             "https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH?eventlist=";
     private static final String SMITHSONIAN_VO_RSS =
             "https://volcano.si.edu/news/WeeklyVolcanoRSS.xml";
     private static final String EONET_CATEGORY_BASE =
-            "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=60&category=";
+            "https://eonet.gsfc.nasa.gov/api/v3/events?category=";
 
     private static final long CACHE_TTL_MS = 30 * 60_000L;
+    private static final long DAY_MS = 24 * 60 * 60_000L;
 
     public static final class Event {
         public final String id, type, title, subtitle, severityLabel, alertLevel, details, source;
@@ -92,8 +101,16 @@ public final class HazardEvents {
 
     public static void clearMemoryCache() { feedCache.clear(); }
 
+    private static String cacheKey(String type, boolean includePast) {
+        return includePast ? type + "|past" : type;
+    }
+
     public static List<Event> getCached(String type) {
-        CachedFeed c = type != null ? feedCache.get(type) : null;
+        return getCached(type, false);
+    }
+
+    public static List<Event> getCached(String type, boolean includePast) {
+        CachedFeed c = type != null ? feedCache.get(cacheKey(type, includePast)) : null;
         return (c != null && System.currentTimeMillis() - c.fetchedAt < CACHE_TTL_MS) ? c.events : null;
     }
 
@@ -103,7 +120,12 @@ public final class HazardEvents {
     }
 
     public static List<Event> fetch(String type) throws Exception {
-        CachedFeed cached = feedCache.get(type);
+        return fetch(type, false);
+    }
+
+    public static List<Event> fetch(String type, boolean includePast) throws Exception {
+        String key = cacheKey(type, includePast);
+        CachedFeed cached = feedCache.get(key);
         long now = System.currentTimeMillis();
         if (cached != null && now - cached.fetchedAt < CACHE_TTL_MS) {
             return cached.events;
@@ -112,8 +134,9 @@ public final class HazardEvents {
         ProviderState st = states.computeIfAbsent(type, k -> new ProviderState(count));
         try {
             List<Event> fresh = AppCore.runWithCooldowns(count, st.active, st.cooldowns,
-                    p -> fetchFromProvider(type, p));
-            feedCache.put(type, new CachedFeed(fresh, System.currentTimeMillis()));
+                    p -> fetchFromProvider(type, p, includePast));
+            fresh = filterByWindow(fresh, includePast);
+            feedCache.put(key, new CachedFeed(fresh, System.currentTimeMillis()));
             return fresh;
         } catch (Exception e) {
             if (cached != null) return cached.events;
@@ -121,20 +144,48 @@ public final class HazardEvents {
         }
     }
 
-    private static List<Event> fetchFromProvider(String type, int p) throws Exception {
+    /** Keeps only events from the last month unless the user asks for older events. */
+    static List<Event> filterByWindow(List<Event> events, boolean includePast) {
+        if (includePast) return events;
+        long cutoff = System.currentTimeMillis() - DEFAULT_WINDOW_DAYS * DAY_MS;
+        List<Event> out = new ArrayList<>(events.size());
+        for (Event e : events) {
+            if (e.timeMs <= 0 || e.timeMs >= cutoff) out.add(e);
+        }
+        return out;
+    }
+
+    private static String usgsUrl(boolean includePast) {
+        if (!includePast) return USGS_EQ_URL;
+        return USGS_EQ_PAST_URL + LocalDate.now(ZoneOffset.UTC).minusDays(PAST_WINDOW_DAYS);
+    }
+
+    private static String emscUrl(boolean includePast) {
+        if (!includePast) return EMSC_EQ_URL;
+        return EMSC_EQ_PAST_URL + LocalDate.now(ZoneOffset.UTC).minusDays(PAST_WINDOW_DAYS);
+    }
+
+    private static String eonetUrl(String category, boolean includePast) {
+        if (!includePast) return EONET_CATEGORY_BASE + category
+                + "&status=open&limit=60&days=" + DEFAULT_WINDOW_DAYS;
+        return EONET_CATEGORY_BASE + category
+                + "&status=all&limit=200&days=" + PAST_WINDOW_DAYS;
+    }
+
+    private static List<Event> fetchFromProvider(String type, int p, boolean includePast) throws Exception {
         switch (type) {
             case TYPE_EARTHQUAKE:
-                return p == 0 ? fetchUsgsEarthquakes()
-                        : (p == 1 ? fetchEmscEarthquakes() : fetchGdacs(type, "EQ"));
+                return p == 0 ? fetchUsgsEarthquakes(usgsUrl(includePast))
+                        : (p == 1 ? fetchEmscEarthquakes(emscUrl(includePast)) : fetchGdacs(type, "EQ"));
             case TYPE_VOLCANO:
                 return p == 0 ? fetchGdacs(type, "VO")
-                        : (p == 1 ? fetchSmithsonianVolcanoes() : fetchEonet(type, "volcanoes"));
+                        : (p == 1 ? fetchSmithsonianVolcanoes() : fetchEonet(type, "volcanoes", includePast));
             case TYPE_WILDFIRE:
-                return p == 0 ? fetchGdacs(type, "WF") : fetchEonet(type, "wildfires");
+                return p == 0 ? fetchGdacs(type, "WF") : fetchEonet(type, "wildfires", includePast);
             case TYPE_FLOOD:
-                return p == 0 ? fetchGdacs(type, "FL") : fetchEonet(type, "floods");
+                return p == 0 ? fetchGdacs(type, "FL") : fetchEonet(type, "floods", includePast);
             case TYPE_CYCLONE:
-                return p == 0 ? fetchGdacs(type, "TC") : fetchEonet(type, "severeStorms");
+                return p == 0 ? fetchGdacs(type, "TC") : fetchEonet(type, "severeStorms", includePast);
             default:
                 return Collections.emptyList();
         }
@@ -142,8 +193,8 @@ public final class HazardEvents {
 
     // ---------------------------------------------------------------- GeoJSON earthquakes
 
-    private static List<Event> fetchUsgsEarthquakes() throws Exception {
-        String body = AppCore.httpGet(USGS_EQ_URL, AppCore.USER_AGENT);
+    private static List<Event> fetchUsgsEarthquakes(String url) throws Exception {
+        String body = AppCore.httpGet(url, AppCore.USER_AGENT);
         FastJson f = new FastJson(body);
         List<Event> list = new ArrayList<>(128);
         if (!f.beginObject()) return list;
@@ -212,8 +263,8 @@ public final class HazardEvents {
         return list;
     }
 
-    private static List<Event> fetchEmscEarthquakes() throws Exception {
-        String body = AppCore.httpGet(EMSC_EQ_URL, AppCore.USER_AGENT);
+    private static List<Event> fetchEmscEarthquakes(String url) throws Exception {
+        String body = AppCore.httpGet(url, AppCore.USER_AGENT);
         FastJson f = new FastJson(body);
         List<Event> list = new ArrayList<>(120);
         if (!f.beginObject()) return list;
@@ -401,8 +452,8 @@ public final class HazardEvents {
         return list;
     }
 
-    private static List<Event> fetchEonet(String type, String category) throws Exception {
-        String body = AppCore.httpGet(EONET_CATEGORY_BASE + category, AppCore.USER_AGENT);
+    private static List<Event> fetchEonet(String type, String category, boolean includePast) throws Exception {
+        String body = AppCore.httpGet(eonetUrl(category, includePast), AppCore.USER_AGENT);
         FastJson f = new FastJson(body);
         List<Event> list = new ArrayList<>();
         if (!f.beginObject()) return list;

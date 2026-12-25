@@ -41,6 +41,7 @@ final class Prefs {
     private static final String KEY_FRONT_PAGE_V2 = "front_page_v2_migrated";
     private static final String KEY_MAP_LAYERS = "map_layers";
     private static final String KEY_EXTRA_LAYERS_ADDED = "extra_layers_v2_added";
+    private static final String KEY_SHOW_PAST_EVENTS = "show_past_hazard_events";
 
     private static final String DEFAULT_MAIN_TILES = "weather,hourly,daily,aqi,uv,sun,moon,details";
     private static final String DEFAULT_DETAIL_TILES =
@@ -54,7 +55,7 @@ final class Prefs {
         final SharedPreferences sp;
         boolean celsius;
         String windUnit, pressureUnit, precipUnit, distanceUnit;
-        boolean clock24, refreshOnResume, weatherTint;
+        boolean clock24, refreshOnResume, weatherTint, showPastEvents;
         int autoRefreshMin;
         String themeId, themeMode, dailyView, gpsPinnedKey;
         WeatherData.Place lastPlace;
@@ -102,6 +103,7 @@ final class Prefs {
             int rm = sp.getInt(KEY_REFRESH_MIN, 60);
             autoRefreshMin = (rm == 0 || rm == 5 || rm == 15 || rm == 30 || rm == 60) ? rm : 60;
             refreshOnResume = sp.getBoolean(KEY_REFRESH_RESUME, false);
+            showPastEvents = sp.getBoolean(KEY_SHOW_PAST_EVENTS, false);
             gpsPinnedKey = sp.getString(KEY_GPS_PINNED_KEY, null);
             lastPlace = parsePlace(sp.getString(KEY_LAST, null));
             savedPlaces = parsePlaces(sp.getString(KEY_SAVED, null));
@@ -217,6 +219,12 @@ final class Prefs {
     void setMainTiles(List<String> ids) {
         st.mainTiles = new ArrayList<>(ids);
         st.sp.edit().putString(KEY_MAIN_TILES, TextUtils.join(",", ids)).apply();
+    }
+
+    boolean showPastEvents() { return st.showPastEvents; }
+    void setShowPastEvents(boolean v) {
+        st.showPastEvents = v;
+        st.sp.edit().putBoolean(KEY_SHOW_PAST_EVENTS, v).apply();
     }
 
     List<String> mapLayers() { return new ArrayList<>(st.mapLayers); }
@@ -338,6 +346,7 @@ final class Prefs {
                 .remove(KEY_WEATHER_TINT).remove(KEY_DAILY_VIEW)
                 .remove(KEY_DETAIL_TILES).remove(KEY_MAIN_TILES)
                 .remove(KEY_MAP_LAYERS).remove(KEY_EXTRA_LAYERS_ADDED)
+                .remove(KEY_SHOW_PAST_EVENTS)
                 .putBoolean(KEY_FRONT_PAGE_V2, true)
                 .apply();
         st.reload();

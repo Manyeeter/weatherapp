@@ -19,6 +19,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -48,6 +49,7 @@ public class MapActivity extends Activity {
     private LegendView legendView;
     private TextView legendTitle;
     private TextView legendAttribution;
+    private Switch swPastEvents;
 
     private final Map<String, View> layerWraps = new HashMap<>();
     private final Map<String, TextView> layerChips = new HashMap<>();
@@ -84,6 +86,13 @@ public class MapActivity extends Activity {
         legendTitle = findViewById(R.id.legendTitle);
         legendAttribution = findViewById(R.id.legendAttribution);
         legendCard = (View) legendView.getParent();
+        swPastEvents = findViewById(R.id.swPastEvents);
+        swPastEvents.setChecked(prefs.showPastEvents());
+        swPastEvents.setOnCheckedChangeListener((b, checked) -> {
+            if (prefs.showPastEvents() == checked) return;
+            prefs.setShowPastEvents(checked);
+            if (selectedLayer != null && WeatherOverlay.isHazardLayer(selectedLayer)) refreshOverlay();
+        });
 
         mapView.setBackgroundColor(themeColors.bgDeep);
         mapView.setPlaceholderColor(themeColors.card);
@@ -354,6 +363,10 @@ public class MapActivity extends Activity {
     }
 
     private void updateLegend() {
+        if (swPastEvents != null) {
+            boolean hazard = selectedLayer != null && WeatherOverlay.isHazardLayer(selectedLayer);
+            swPastEvents.setVisibility(hazard ? View.VISIBLE : View.GONE);
+        }
         if (legendView == null) return;
         if (selectedLayer == null) {
             if (legendCard != null) legendCard.setVisibility(View.GONE);
@@ -427,7 +440,8 @@ public class MapActivity extends Activity {
 
     private void refreshHazardLayer(String layerId) {
         mapView.setOverlay(null);
-        List<HazardEvents.Event> cached = HazardEvents.getCached(layerId);
+        boolean includePast = prefs.showPastEvents();
+        List<HazardEvents.Event> cached = HazardEvents.getCached(layerId, includePast);
         if (cached != null) {
             overlaySeq++;
             AppCore.MAIN.removeCallbacks(showProgressRunnable);
@@ -443,7 +457,7 @@ public class MapActivity extends Activity {
         AppCore.MAIN.postDelayed(showProgressRunnable, 200);
         AppCore.IO.execute(() -> {
             try {
-                List<HazardEvents.Event> events = HazardEvents.fetch(layerId);
+                List<HazardEvents.Event> events = HazardEvents.fetch(layerId, includePast);
                 AppCore.MAIN.post(() -> {
                     if (destroyed || seq != overlaySeq) return;
                     AppCore.MAIN.removeCallbacks(showProgressRunnable);
