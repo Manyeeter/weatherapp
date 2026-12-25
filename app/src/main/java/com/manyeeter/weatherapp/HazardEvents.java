@@ -155,14 +155,27 @@ public final class HazardEvents {
         return out;
     }
 
-    private static String usgsUrl(boolean includePast) {
-        if (!includePast) return USGS_EQ_URL;
-        return USGS_EQ_PAST_URL + LocalDate.now(ZoneOffset.UTC).minusDays(PAST_WINDOW_DAYS);
+    private static String usgsPastUrl() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        return USGS_EQ_PAST_URL + today.minusDays(PAST_WINDOW_DAYS)
+                + "&endtime=" + today.minusDays(DEFAULT_WINDOW_DAYS);
     }
 
-    private static String emscUrl(boolean includePast) {
-        if (!includePast) return EMSC_EQ_URL;
-        return EMSC_EQ_PAST_URL + LocalDate.now(ZoneOffset.UTC).minusDays(PAST_WINDOW_DAYS);
+    private static String emscPastUrl() {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        return EMSC_EQ_PAST_URL + today.minusDays(PAST_WINDOW_DAYS)
+                + "&endtime=" + today.minusDays(DEFAULT_WINDOW_DAYS);
+    }
+
+    private interface EventSource {
+        List<Event> fetch() throws Exception;
+    }
+
+    /** Adds older events when requested; keeps recent events if the older query fails. */
+    private static void addOlder(List<Event> out, EventSource source) {
+        try {
+            out.addAll(source.fetch());
+        } catch (Exception ignored) {}
     }
 
     private static String eonetUrl(String category, boolean includePast) {
@@ -175,8 +188,17 @@ public final class HazardEvents {
     private static List<Event> fetchFromProvider(String type, int p, boolean includePast) throws Exception {
         switch (type) {
             case TYPE_EARTHQUAKE:
-                return p == 0 ? fetchUsgsEarthquakes(usgsUrl(includePast))
-                        : (p == 1 ? fetchEmscEarthquakes(emscUrl(includePast)) : fetchGdacs(type, "EQ"));
+                if (p == 0) {
+                    List<Event> all = new ArrayList<>(fetchUsgsEarthquakes(USGS_EQ_URL));
+                    if (includePast) addOlder(all, () -> fetchUsgsEarthquakes(usgsPastUrl()));
+                    return all;
+                }
+                if (p == 1) {
+                    List<Event> all = new ArrayList<>(fetchEmscEarthquakes(EMSC_EQ_URL));
+                    if (includePast) addOlder(all, () -> fetchEmscEarthquakes(emscPastUrl()));
+                    return all;
+                }
+                return fetchGdacs(type, "EQ");
             case TYPE_VOLCANO:
                 return p == 0 ? fetchGdacs(type, "VO")
                         : (p == 1 ? fetchSmithsonianVolcanoes() : fetchEonet(type, "volcanoes", includePast));
