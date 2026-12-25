@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.ContextThemeWrapper;
 import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -22,7 +23,8 @@ public class SettingsActivity extends Activity {
     private Prefs prefs;
     private ThemeManager.Colors colors;
     private String appliedThemeKey;
-    private TextView textThemeName, textCacheInfo;
+    private TextView textThemeName, textCacheInfo, textUpdateStatus;
+    private Button btnCheckUpdates;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -70,6 +72,36 @@ public class SettingsActivity extends Activity {
         Switch swResume = findViewById(R.id.swRefreshResume);
         swResume.setChecked(prefs.refreshOnResume());
         swResume.setOnCheckedChangeListener((b, chk) -> prefs.setRefreshOnResume(chk));
+
+        LinearLayout updateFreqSlot = findViewById(R.id.updateFreqSlot);
+        addOptionRow(updateFreqSlot, R.string.update_check_frequency,
+                new String[]{"0", "1440", "10080", "43200"},
+                new int[]{R.string.update_freq_off, R.string.update_freq_daily,
+                        R.string.update_freq_weekly, R.string.update_freq_monthly},
+                String.valueOf(prefs.updateCheckMinutes()),
+                v -> prefs.setUpdateCheckMinutes(Integer.parseInt(v)));
+
+        textUpdateStatus = findViewById(R.id.textUpdateStatus);
+        btnCheckUpdates = findViewById(R.id.btnCheckUpdates);
+        textUpdateStatus.setText(getString(R.string.update_current_version,
+                UpdateChecker.currentVersion(this)));
+        btnCheckUpdates.setOnClickListener(v -> {
+            btnCheckUpdates.setEnabled(false);
+            textUpdateStatus.setText(R.string.update_checking);
+            UpdateChecker.checkAsync(this, prefs, true, (release, error) -> {
+                if (isFinishing() || isDestroyed()) return;
+                btnCheckUpdates.setEnabled(true);
+                if (error != null) {
+                    textUpdateStatus.setText(R.string.update_check_failed);
+                } else if (release == null) {
+                    textUpdateStatus.setText(getString(R.string.update_status_latest,
+                            UpdateChecker.currentVersion(this)));
+                } else {
+                    textUpdateStatus.setText(getString(R.string.update_status_available, release.version()));
+                    UpdateChecker.showUpdateDialog(this, colors, release);
+                }
+            });
+        });
 
         findViewById(R.id.btnClearCache).setOnClickListener(v -> {
             WeatherApi.clearMemoryCache();
@@ -136,6 +168,7 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (!appliedThemeKey.equals(ThemeManager.styleKey(this, prefs))) { recreate(); return; }
+        UpdateChecker.resumePendingUpdate(this);
         updateThemeName();
         refreshCacheInfoAsync();
     }

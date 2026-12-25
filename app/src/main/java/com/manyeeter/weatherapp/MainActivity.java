@@ -275,6 +275,9 @@ public class MainActivity extends Activity {
             long last = active.data != null ? Math.max(active.lastRefreshAt, active.data.updatedAt) : active.lastRefreshAt;
             if (mins > 0 && System.currentTimeMillis() - last > mins * 60_000L) loadPage(active, true);
         }
+
+        UpdateChecker.resumePendingUpdate(this);
+        UpdateChecker.checkOnOpen(this, prefs, themeColors);
     }
 
     @Override
