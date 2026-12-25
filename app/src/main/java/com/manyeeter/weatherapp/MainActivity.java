@@ -580,7 +580,7 @@ public class MainActivity extends Activity {
         sunCols.addView(setCol, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         sc.addView(sunCols);
         page.sunProgress = new SunProgressView(this);
-        sc.addView(page.sunProgress, Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 20), 0, dp16, 0));
+        sc.addView(page.sunProgress, Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT, Ui.dp(this, 140), 0, dp16, 0));
         wrapMainCard(page, "sun", sc, dp12);
 
         // 6. Moon card
@@ -1128,9 +1128,14 @@ public class MainActivity extends Activity {
 
         if (c.sunrise.length() >= 16 && c.sunset.length() >= 16) {
             page.sunCard.setVisibility(View.VISIBLE);
-            page.textSunrise.setText(fmtClock(c.sunrise, true));
-            page.textSunset.setText(fmtClock(c.sunset, true));
-            page.sunProgress.setProgress(sunFraction(c), themeColors.accent, themeColors.border, themeColors.card);
+            String riseText = fmtClock(c.sunrise, true);
+            String setText = fmtClock(c.sunset, true);
+            page.textSunrise.setText(riseText);
+            page.textSunset.setText(setText);
+            page.sunProgress.setSunPath(dayFraction(c.sunrise), dayFraction(c.sunset),
+                    dayFraction(c.time), riseText, setText,
+                    themeColors.accent, themeColors.border, themeColors.card,
+                    themeColors.textSoft, themeColors.muted);
         } else {
             page.sunCard.setVisibility(View.GONE);
         }
@@ -1149,12 +1154,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Computes fraction between sunrise and sunset using integer minute math (zero java.time allocations). */
-    private static float sunFraction(WeatherData.Current c) {
-        long rise = isoEpochMinutes(c.sunrise), set = isoEpochMinutes(c.sunset), now = isoEpochMinutes(c.time);
-        if (rise < 0 || set <= rise || now <= rise) return 0f;
-        if (now >= set) return 1f;
-        return Math.max(0f, Math.min(1f, (float) (now - rise) / (float) (set - rise)));
+    /** Local time of day as a fraction of the full 24-hour day (0..1). */
+    private static float dayFraction(String iso) {
+        if (iso == null || iso.length() < 16) return 0f;
+        int mins = parseInt2(iso, 11) * 60 + parseInt2(iso, 14);
+        return Math.max(0f, Math.min(1f, mins / 1440f));
     }
 
     // ---------------------------------------------------------------- details grid (pooled & unit-cycled)
@@ -1527,19 +1531,6 @@ public class MainActivity extends Activity {
 
     private static int parseInt4(String s, int off) {
         return parseInt2(s, off) * 100 + parseInt2(s, off + 2);
-    }
-
-    private static long isoEpochMinutes(String s) {
-        if (s == null || s.length() < 16) return -1L;
-        int y = parseInt4(s, 0), m = parseInt2(s, 5), d = parseInt2(s, 8);
-        int hh = parseInt2(s, 11), mm = parseInt2(s, 14);
-        y -= m <= 2 ? 1 : 0;
-        long era = (y >= 0 ? y : y - 399) / 400;
-        long yoe = y - era * 400;
-        long doy = (153L * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
-        long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-        long days = era * 146097 + doe - 719468;
-        return days * 1440L + hh * 60L + mm;
     }
 
     private static String fmtDayShort(String isoDate) {

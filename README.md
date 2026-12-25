@@ -8,8 +8,8 @@ dependencies and needs no API keys.
 Get the latest signed APK from the
 [Releases page](https://github.com/Manyeeter/weatherapp/releases/latest).
 
-Direct link for version 1.1:
-[WeatherApp-1.1.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.1.apk)
+Direct link for version 1.2:
+[WeatherApp-1.2.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.2.apk)
 
 Requirements: Android 8.0 (API 26) or newer. The APK is signed, so it installs on any supported
 phone or tablet.
@@ -26,6 +26,8 @@ To install:
 - Details: feels-like, humidity, wind and direction, gusts, pressure, visibility, UV index,
   dew point, precipitation, rain chance, cloud cover, sunrise, sunset, air quality (European AQI)
 - 24-hour hourly forecast with rain chance
+- Sun card with a 24-hour sun-path arch: sunrise and sunset markers on the arch, their times
+  labelled on the arch, and a sun dot at the current time
 - 7-day forecast with high/low and rain chance
 - Saved places (up to 10) stored on the device; each place is a swipeable page
   - Swipe left/right or tap the page dots under the search bar to change city
