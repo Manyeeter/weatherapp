@@ -42,6 +42,10 @@ final class Prefs {
     private static final String KEY_MAP_LAYERS = "map_layers";
     private static final String KEY_EXTRA_LAYERS_ADDED = "extra_layers_v2_added";
     private static final String KEY_SHOW_PAST_EVENTS = "show_past_hazard_events";
+    private static final String KEY_UPDATE_CHECK_MIN = "update_check_minutes";
+    private static final String KEY_UPDATE_LAST_CHECK = "update_last_check";
+    private static final String KEY_UPDATE_LAST_PROMPTED = "update_last_prompted";
+    private static final String KEY_PENDING_UPDATE_URL = "pending_update_url";
 
     private static final String DEFAULT_MAIN_TILES = "weather,hourly,daily,aqi,uv,sun,moon,details";
     private static final String DEFAULT_DETAIL_TILES =
@@ -56,7 +60,9 @@ final class Prefs {
         boolean celsius;
         String windUnit, pressureUnit, precipUnit, distanceUnit;
         boolean clock24, refreshOnResume, weatherTint, showPastEvents;
-        int autoRefreshMin;
+        int autoRefreshMin, updateCheckMinutes;
+        long updateLastCheck;
+        String updateLastPrompted, pendingUpdateUrl;
         String themeId, themeMode, dailyView, gpsPinnedKey;
         WeatherData.Place lastPlace;
         List<WeatherData.Place> savedPlaces;
@@ -104,6 +110,11 @@ final class Prefs {
             autoRefreshMin = (rm == 0 || rm == 5 || rm == 15 || rm == 30 || rm == 60) ? rm : 60;
             refreshOnResume = sp.getBoolean(KEY_REFRESH_RESUME, false);
             showPastEvents = sp.getBoolean(KEY_SHOW_PAST_EVENTS, false);
+            int uc = sp.getInt(KEY_UPDATE_CHECK_MIN, 1440);
+            updateCheckMinutes = (uc == 0 || uc == 1440 || uc == 10080 || uc == 43200) ? uc : 1440;
+            updateLastCheck = sp.getLong(KEY_UPDATE_LAST_CHECK, 0L);
+            updateLastPrompted = sp.getString(KEY_UPDATE_LAST_PROMPTED, "");
+            pendingUpdateUrl = sp.getString(KEY_PENDING_UPDATE_URL, null);
             gpsPinnedKey = sp.getString(KEY_GPS_PINNED_KEY, null);
             lastPlace = parsePlace(sp.getString(KEY_LAST, null));
             savedPlaces = parsePlaces(sp.getString(KEY_SAVED, null));
@@ -219,6 +230,31 @@ final class Prefs {
     void setMainTiles(List<String> ids) {
         st.mainTiles = new ArrayList<>(ids);
         st.sp.edit().putString(KEY_MAIN_TILES, TextUtils.join(",", ids)).apply();
+    }
+
+    int updateCheckMinutes() { return st.updateCheckMinutes; }
+    void setUpdateCheckMinutes(int m) {
+        st.updateCheckMinutes = (m == 0 || m == 1440 || m == 10080 || m == 43200) ? m : 1440;
+        st.sp.edit().putInt(KEY_UPDATE_CHECK_MIN, st.updateCheckMinutes).apply();
+    }
+
+    long updateLastCheckMs() { return st.updateLastCheck; }
+    void setUpdateLastCheckMs(long ms) {
+        st.updateLastCheck = ms;
+        st.sp.edit().putLong(KEY_UPDATE_LAST_CHECK, ms).apply();
+    }
+
+    String updateLastPrompted() { return st.updateLastPrompted != null ? st.updateLastPrompted : ""; }
+    void setUpdateLastPrompted(String version) {
+        st.updateLastPrompted = version != null ? version : "";
+        st.sp.edit().putString(KEY_UPDATE_LAST_PROMPTED, st.updateLastPrompted).apply();
+    }
+
+    String pendingUpdateUrl() { return st.pendingUpdateUrl; }
+    void setPendingUpdateUrl(String url) {
+        st.pendingUpdateUrl = url;
+        if (url == null) st.sp.edit().remove(KEY_PENDING_UPDATE_URL).apply();
+        else st.sp.edit().putString(KEY_PENDING_UPDATE_URL, url).apply();
     }
 
     boolean showPastEvents() { return st.showPastEvents; }
@@ -347,6 +383,8 @@ final class Prefs {
                 .remove(KEY_DETAIL_TILES).remove(KEY_MAIN_TILES)
                 .remove(KEY_MAP_LAYERS).remove(KEY_EXTRA_LAYERS_ADDED)
                 .remove(KEY_SHOW_PAST_EVENTS)
+                .remove(KEY_UPDATE_CHECK_MIN).remove(KEY_UPDATE_LAST_CHECK)
+                .remove(KEY_UPDATE_LAST_PROMPTED).remove(KEY_PENDING_UPDATE_URL)
                 .putBoolean(KEY_FRONT_PAGE_V2, true)
                 .apply();
         st.reload();

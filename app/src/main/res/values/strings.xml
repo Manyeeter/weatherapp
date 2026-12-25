@@ -134,6 +134,30 @@
     <string name="reset_settings">Reset settings to defaults</string>
     <string name="settings_reset">Settings reset to defaults</string>
 
+    <!-- App updates -->
+    <string name="app_updates">App updates</string>
+    <string name="update_check_frequency">Check for updates</string>
+    <string name="update_freq_off">Off</string>
+    <string name="update_freq_daily">Daily</string>
+    <string name="update_freq_weekly">Weekly</string>
+    <string name="update_freq_monthly">Monthly</string>
+    <string name="check_updates_now">Check for updates now</string>
+    <string name="update_current_version">Current version: %1$s</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_status_latest">You have the latest version (%1$s).</string>
+    <string name="update_status_available">Update available: %1$s</string>
+    <string name="update_check_failed">Could not check for updates. Check connection.</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_hint">Version %1$s · You have version %2$s</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_download_failed">Update download failed. Check connection.</string>
+    <string name="update_need_permission">Allow installs from this app, then return to finish the update.</string>
+    <string name="update_permission_failed">Could not open install settings.</string>
+    <string name="update_install_failed">Could not install the update.</string>
+    <string name="update_no_apk">This release has no APK file.</string>
+
     <!-- Weather map -->
     <string name="map_title">Weather map</string>
     <string name="map_search_hint">Search city on map</string>

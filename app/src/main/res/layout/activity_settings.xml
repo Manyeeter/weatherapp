@@ -69,6 +69,13 @@
                 <TextView style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_xs" android:text="@string/refresh_on_resume_desc" />
             </LinearLayout>
 
+            <LinearLayout android:id="@+id/appUpdatesCard" style="@style/Widget.Card">
+                <TextView style="@style/Text.CardTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_updates" />
+                <LinearLayout android:id="@+id/updateFreqSlot" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+                <Button android:id="@+id/btnCheckUpdates" style="@style/Widget.SoftButton" android:layout_marginTop="@dimen/space_md" android:text="@string/check_updates_now" />
+                <TextView android:id="@+id/textUpdateStatus" style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_xs" />
+            </LinearLayout>
+
             <LinearLayout style="@style/Widget.Card">
                 <TextView style="@style/Text.CardTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/data_section" />
                 <TextView android:id="@+id/textCacheInfo" style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_sm" />
