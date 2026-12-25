@@ -421,7 +421,7 @@ public class MainActivity extends Activity {
         page.btnAddMain = Ui.softBtn(this, themeColors, R.string.details_add,
                 R.string.main_add_desc, v -> showAddMenu(page, true));
         LinearLayout.LayoutParams amlp = Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp16, 0);
+                LinearLayout.LayoutParams.WRAP_CONTENT, 0, 0, 0);
         amlp.bottomMargin = dp8;
         body.addView(page.btnAddMain, amlp);
 
@@ -690,7 +690,7 @@ public class MainActivity extends Activity {
         page.dailyScroll.addView(lineWrap);
         dy.addView(page.dailyScroll, Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 0, dp8, 0));
-        wrapMainCard(page, "daily", dy, 0);
+        wrapMainCard(page, "daily", dy, dp12);
     }
 
     private Page activePage() {
