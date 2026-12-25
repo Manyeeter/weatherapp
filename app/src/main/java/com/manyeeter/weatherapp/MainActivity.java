@@ -1342,12 +1342,9 @@ public class MainActivity extends Activity {
         order.add(to, draggedId);
         prefs.setDetailTiles(order);
 
-        Map<View, int[]> prev = new HashMap<>(page.tileHolders.size());
-        int[] loc = new int[2];
-        for (TileHolder th : page.tileHolders.values()) {
-            th.tile.getLocationInWindow(loc);
-            prev.put(th.tile, new int[]{loc[0], loc[1]});
-        }
+        List<View> tileViews = new ArrayList<>(page.tileHolders.size());
+        for (TileHolder th : page.tileHolders.values()) tileViews.add(th.tile);
+        Map<View, int[]> prev = Ui.capturePositions(tileViews);
         page.detailsContainer.removeAllViews();
         for (int i = 0; i < order.size(); i += 3) {
             LinearLayout row = new LinearLayout(this);

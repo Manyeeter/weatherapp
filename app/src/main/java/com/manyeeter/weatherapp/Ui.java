@@ -17,7 +17,7 @@ import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
-import android.view.animation.DecelerateInterpolator;
+import android.view.animation.PathInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
@@ -166,44 +166,75 @@ public final class Ui {
     }
 
     public static Map<View, int[]> capturePositions(ViewGroup container) {
-        Map<View, int[]> pos = new HashMap<>(container.getChildCount());
+        List<View> views = new java.util.ArrayList<>(container.getChildCount());
+        for (int i = 0; i < container.getChildCount(); i++) views.add(container.getChildAt(i));
+        return capturePositions(views);
+    }
+
+    /** Captures settled window positions; cancels running moves so drags never fight each other. */
+    public static Map<View, int[]> capturePositions(Collection<View> views) {
+        Map<View, int[]> pos = new HashMap<>(views.size());
         int[] loc = new int[2];
-        for (int i = 0; i < container.getChildCount(); i++) {
-            View v = container.getChildAt(i);
+        for (View v : views) {
+            if (v == null) continue;
+            v.animate().cancel();
+            v.setTranslationX(0f);
+            v.setTranslationY(0f);
+            v.setScaleX(1f);
+            v.setScaleY(1f);
             v.getLocationInWindow(loc);
             pos.put(v, new int[]{loc[0], loc[1]});
         }
         return pos;
     }
 
+    /**
+     * FLIP move animation for reordered tiles. Works for direct children and for
+     * tiles that are nested inside rebuilt rows (minor detail tiles).
+     */
+    @SuppressWarnings("unchecked")
     public static void animateFlip(ViewGroup container, Map<View, int[]> prev) {
-        if (prev.isEmpty()) return;
-        ViewTreeObserver vto = container.getViewTreeObserver();
-        vto.addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+        if (prev == null || prev.isEmpty()) return;
+        boolean pending = container.getTag() instanceof Map;
+        container.setTag(prev);
+        if (pending) return;
+        container.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override
             public boolean onPreDraw() {
                 ViewTreeObserver cur = container.getViewTreeObserver();
                 if (cur.isAlive()) cur.removeOnPreDrawListener(this);
-                int[] loc = new int[2];
-                for (int i = 0; i < container.getChildCount(); i++) {
-                    View v = container.getChildAt(i);
-                    int[] old = prev.get(v);
-                    if (old == null) continue;
-                    v.getLocationInWindow(loc);
-                    float dx = old[0] - loc[0], dy = old[1] - loc[1];
-                    if (dx != 0 || dy != 0) {
-                        v.animate().cancel();
-                        v.setTranslationX(dx);
-                        v.setTranslationY(dy);
-                        v.animate().translationX(0).translationY(0)
-                                .setDuration(220)
-                                .setInterpolator(new DecelerateInterpolator(1.6f))
-                                .start();
-                    }
-                }
+                Object tag = container.getTag();
+                container.setTag(null);
+                if (tag instanceof Map) animateFlipNow(container, (Map<View, int[]>) tag);
                 return true;
             }
         });
+    }
+
+    private static void animateFlipNow(ViewGroup container, Map<View, int[]> prev) {
+        int[] loc = new int[2];
+        float density = container.getResources().getDisplayMetrics().density;
+        PathInterpolator ease = new PathInterpolator(0.2f, 0f, 0f, 1f);
+        for (View v : prev.keySet()) {
+            if (v == null || v.getParent() == null) continue;
+            int[] old = prev.get(v);
+            if (old == null) continue;
+            v.getLocationInWindow(loc);
+            float dx = old[0] - loc[0], dy = old[1] - loc[1];
+            if (dx == 0f && dy == 0f) continue;
+            v.animate().cancel();
+            v.setTranslationX(dx);
+            v.setTranslationY(dy);
+            v.setScaleX(0.98f);
+            v.setScaleY(0.98f);
+            float distDp = (float) (Math.hypot(dx, dy) / density);
+            long dur = (long) Math.max(220f, Math.min(380f, 220f + distDp * 0.8f));
+            v.animate().translationX(0f).translationY(0f)
+                    .scaleX(1f).scaleY(1f)
+                    .setDuration(dur)
+                    .setInterpolator(ease)
+                    .start();
+        }
     }
 
     public static Dialog createBottomSheet(Context ctx, View content) {
