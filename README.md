@@ -39,6 +39,8 @@ To install:
     the searched city
   - Wind layer shows arrows for the wind direction; longer arrows mean faster wind
   - When zoomed in to about the size of the Netherlands, the map shows the measured value at places on the map
+  - Hazard event layers (earthquakes, volcanoes, wildfires, floods, cyclones) show events from
+    the last 30 days by default; a switch under the layer strip shows older events (up to 1 year)
 - Pull down at the top of a page to refresh (no refresh button)
 - Settings page (gear icon): units (temperature, wind, pressure, precipitation, visibility,
   clock format), auto-refresh interval, refresh on open, clear cache, about, reset settings
