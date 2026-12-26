@@ -19,7 +19,6 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -49,7 +48,7 @@ public class MapActivity extends Activity {
     private LegendView legendView;
     private TextView legendTitle;
     private TextView legendAttribution;
-    private Switch swPastEvents;
+    private Button btnPastEvents;
 
     private final Map<String, View> layerWraps = new HashMap<>();
     private final Map<String, TextView> layerChips = new HashMap<>();
@@ -86,13 +85,8 @@ public class MapActivity extends Activity {
         legendTitle = findViewById(R.id.legendTitle);
         legendAttribution = findViewById(R.id.legendAttribution);
         legendCard = (View) legendView.getParent();
-        swPastEvents = findViewById(R.id.swPastEvents);
-        swPastEvents.setChecked(prefs.showPastEvents());
-        swPastEvents.setOnCheckedChangeListener((b, checked) -> {
-            if (prefs.showPastEvents() == checked) return;
-            prefs.setShowPastEvents(checked);
-            if (selectedLayer != null && WeatherOverlay.isHazardLayer(selectedLayer)) refreshOverlay();
-        });
+        btnPastEvents = findViewById(R.id.btnPastEvents);
+        btnPastEvents.setOnClickListener(v -> showOlderEventsSheet());
 
         mapView.setBackgroundColor(themeColors.bgDeep);
         mapView.setPlaceholderColor(themeColors.card);
@@ -363,9 +357,10 @@ public class MapActivity extends Activity {
     }
 
     private void updateLegend() {
-        if (swPastEvents != null) {
+        if (btnPastEvents != null) {
             boolean hazard = selectedLayer != null && WeatherOverlay.isHazardLayer(selectedLayer);
-            swPastEvents.setVisibility(hazard ? View.VISIBLE : View.GONE);
+            btnPastEvents.setVisibility(hazard ? View.VISIBLE : View.GONE);
+            if (hazard) updatePastEventsButton();
         }
         if (legendView == null) return;
         if (selectedLayer == null) {
@@ -438,10 +433,65 @@ public class MapActivity extends Activity {
         });
     }
 
+    private void updatePastEventsButton() {
+        if (btnPastEvents == null) return;
+        int days = prefs.hazardWindowDays();
+        if (days == HazardEvents.DEFAULT_WINDOW_DAYS) {
+            btnPastEvents.setText(R.string.map_show_past_events);
+        } else {
+            btnPastEvents.setText(getString(R.string.map_older_events_range, rangeLabel(days)));
+        }
+    }
+
+    private String rangeLabel(int days) {
+        if (days == HazardEvents.WINDOW_1_MONTH_DAYS) return getString(R.string.map_range_1_month);
+        if (days == HazardEvents.WINDOW_3_MONTHS_DAYS) return getString(R.string.map_range_3_months);
+        if (days == HazardEvents.WINDOW_1_YEAR_DAYS) return getString(R.string.map_range_1_year);
+        return getString(R.string.map_range_last_week);
+    }
+
+    private void showOlderEventsSheet() {
+        Ui.SheetViews sv = Ui.createSheetShell(this, themeColors,
+                getString(R.string.map_older_events_title),
+                getString(R.string.map_older_events_hint));
+        int[] daysOptions = {HazardEvents.DEFAULT_WINDOW_DAYS, HazardEvents.WINDOW_1_MONTH_DAYS,
+                HazardEvents.WINDOW_3_MONTHS_DAYS, HazardEvents.WINDOW_1_YEAR_DAYS};
+        int[] labelRes = {R.string.map_range_last_week, R.string.map_range_1_month,
+                R.string.map_range_3_months, R.string.map_range_1_year};
+        int current = prefs.hazardWindowDays();
+        int pad = Ui.dp(this, 12);
+        for (int i = 0; i < daysOptions.length; i++) {
+            final int picked = daysOptions[i];
+            boolean selected = picked == current;
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setBackgroundResource(R.drawable.tile_bg);
+            row.setPadding(pad, Ui.dp(this, 12), pad, Ui.dp(this, 12));
+            row.setLayoutParams(Ui.lp(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 0, Ui.dp(this, 8), 0));
+            row.addView(Ui.label(this, getString(labelRes[i]),
+                    selected ? themeColors.accent : themeColors.text, 15, selected),
+                    Ui.lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f, 0, 0));
+            if (selected) {
+                row.addView(Ui.label(this, "✓", themeColors.accent, 16, true));
+            }
+            row.setOnClickListener(v -> {
+                sv.dialog.dismiss();
+                if (prefs.hazardWindowDays() == picked) return;
+                prefs.setHazardWindowDays(picked);
+                updatePastEventsButton();
+                if (selectedLayer != null && WeatherOverlay.isHazardLayer(selectedLayer)) refreshOverlay();
+            });
+            sv.list.addView(row);
+        }
+        sv.dialog.show();
+    }
+
     private void refreshHazardLayer(String layerId) {
         mapView.setOverlay(null);
-        boolean includePast = prefs.showPastEvents();
-        List<HazardEvents.Event> cached = HazardEvents.getCached(layerId, includePast);
+        int windowDays = prefs.hazardWindowDays();
+        List<HazardEvents.Event> cached = HazardEvents.getCached(layerId, windowDays);
         if (cached != null) {
             overlaySeq++;
             AppCore.MAIN.removeCallbacks(showProgressRunnable);
@@ -457,7 +507,7 @@ public class MapActivity extends Activity {
         AppCore.MAIN.postDelayed(showProgressRunnable, 200);
         AppCore.IO.execute(() -> {
             try {
-                List<HazardEvents.Event> events = HazardEvents.fetch(layerId, includePast);
+                List<HazardEvents.Event> events = HazardEvents.fetch(layerId, windowDays);
                 AppCore.MAIN.post(() -> {
                     if (destroyed || seq != overlaySeq) return;
                     AppCore.MAIN.removeCallbacks(showProgressRunnable);

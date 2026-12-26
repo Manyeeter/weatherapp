@@ -258,6 +258,7 @@ public class MainActivity extends Activity {
 
         applyBackground(null);
         loadInitial();
+        refreshCurrentLocationIfShown();
     }
 
     @Override
@@ -1658,27 +1659,40 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Refreshes the GPS coordinates when the app opens on the current-location page. */
+    private void refreshCurrentLocationIfShown() {
+        String pinned = prefs.gpsPinnedKey();
+        Page active = activePage();
+        if (pinned == null || active == null || !pinned.equals(active.place.key())) return;
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) return;
+        getLocationAndLoad(true);
+    }
+
     private void requestLocation() {
         if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},
                     LOCATION_PERMISSION_REQUEST);
             return;
         }
-        getLocationAndLoad();
+        getLocationAndLoad(false);
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
         if (code == LOCATION_PERMISSION_REQUEST) {
-            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) getLocationAndLoad();
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) getLocationAndLoad(false);
             else Toast.makeText(this, R.string.permission_denied, Toast.LENGTH_LONG).show();
         }
     }
 
-    private void getLocationAndLoad() {
+    private void getLocationAndLoad(boolean silent) {
         LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        if (lm == null) { showError(getString(R.string.error_location)); return; }
+        if (lm == null) {
+            if (!silent) showError(getString(R.string.error_location));
+            return;
+        }
         Location best = null;
         boolean hasNet = false, hasGps = false;
         for (String p : Arrays.asList(LocationManager.NETWORK_PROVIDER,
@@ -1691,13 +1705,17 @@ public class MainActivity extends Activity {
                 if (loc != null && (best == null || loc.getTime() > best.getTime())) best = loc;
             } catch (SecurityException ignored) {}
         }
-        if (best != null && System.currentTimeMillis() - best.getTime() < 600_000L) {
-            openLocationPlace(best.getLatitude(), best.getLongitude());
+        long freshMs = silent ? 120_000L : 600_000L;
+        if (best != null && System.currentTimeMillis() - best.getTime() < freshMs) {
+            updateLocationPlace(best.getLatitude(), best.getLongitude(), silent);
             return;
         }
-        if (!hasNet && !hasGps) { showError(getString(R.string.error_location)); return; }
+        if (!hasNet && !hasGps) {
+            if (!silent) showError(getString(R.string.error_location));
+            return;
+        }
 
-        progress.setVisibility(View.VISIBLE);
+        if (!silent) progress.setVisibility(View.VISIBLE);
         cleanupLocationListener();
         final boolean[] done = {false};
         activeLocationListener = new LocationListener() {
@@ -1705,7 +1723,7 @@ public class MainActivity extends Activity {
                 if (done[0]) return;
                 done[0] = true;
                 cleanupLocationListener();
-                openLocationPlace(l.getLatitude(), l.getLongitude());
+                updateLocationPlace(l.getLatitude(), l.getLongitude(), silent);
             }
             @Override public void onStatusChanged(String p, int s, Bundle e) {}
             @Override public void onProviderEnabled(String p) {}
@@ -1715,26 +1733,46 @@ public class MainActivity extends Activity {
             if (hasNet) lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 0, 0, activeLocationListener, AppCore.MAIN.getLooper());
             if (hasGps) lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, activeLocationListener, AppCore.MAIN.getLooper());
         } catch (SecurityException e) {
-            showError(getString(R.string.permission_denied));
+            if (!silent) showError(getString(R.string.permission_denied));
             return;
         }
         locationTimeout = () -> {
             if (done[0]) return;
             done[0] = true;
             cleanupLocationListener();
-            showError(getString(R.string.error_location));
+            if (!silent) showError(getString(R.string.error_location));
         };
         AppCore.MAIN.postDelayed(locationTimeout, 12000);
     }
 
-    private void openLocationPlace(double lat, double lon) {
-        progress.setVisibility(View.VISIBLE);
+    private void updateLocationPlace(double lat, double lon, boolean silent) {
+        if (!silent) progress.setVisibility(View.VISIBLE);
+        final String previousPinned = silent ? prefs.gpsPinnedKey() : null;
         AppCore.IO.execute(() -> {
             String name = reverseGeocodeName(lat, lon);
             AppCore.MAIN.post(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                progress.setVisibility(View.GONE);
+                if (!silent) progress.setVisibility(View.GONE);
                 WeatherData.Place gps = new WeatherData.Place(name, lat, lon);
+                if (silent) {
+                    Page active = activePage();
+                    if (active == null || previousPinned == null
+                            || !previousPinned.equals(active.place.key())) return;
+                    List<WeatherData.Place> saved = prefs.savedPlaces();
+                    boolean replaced = false;
+                    for (int i = 0; i < saved.size(); i++) {
+                        if (saved.get(i).key().equals(previousPinned)) {
+                            saved.set(i, gps);
+                            replaced = true;
+                            break;
+                        }
+                    }
+                    if (!replaced) saved.add(0, gps);
+                    prefs.setSavedPlaces(saved);
+                    prefs.setGpsPinnedKey(gps.key());
+                    rebuildPages(gps);
+                    return;
+                }
                 prefs.setGpsPinnedKey(gps.key());
                 if (!isSaved(gps)) {
                     List<WeatherData.Place> saved = prefs.savedPlaces();
