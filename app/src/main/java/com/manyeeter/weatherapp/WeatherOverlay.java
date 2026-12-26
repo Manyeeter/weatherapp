@@ -702,10 +702,8 @@ final class WeatherOverlay {
         float gridSpanY = gridFy1 - gridFy0;
         int[] c0Arr = new int[PIXELS];
         float[] txArr = new float[PIXELS];
-        float[] fxArr = new float[PIXELS];
         for (int px = 0; px < PIXELS; px++) {
             float fx = fx0 + (fx1 - fx0) * px / (float) (PIXELS - 1);
-            fxArr[px] = fx;
             float gx = (fx - gridFx0) / gridSpanX * nCols;
             int c0 = Math.max(0, Math.min(nCols - 1, (int) gx));
             c0Arr[px] = c0;
