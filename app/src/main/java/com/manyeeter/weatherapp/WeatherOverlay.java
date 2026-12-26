@@ -558,9 +558,6 @@ final class WeatherOverlay {
                 i = 1;
             }
             if (i < chunk.size()) throw new Exception("Incomplete air quality response");
-            if (!lat.fetched[chunk.get(0)[0]][chunk.get(0)[1]]) {
-                lat.fetched[chunk.get(0)[0]][chunk.get(0)[1]] = true;
-            }
         }
     }
 
@@ -620,7 +617,7 @@ final class WeatherOverlay {
     private static GridData fetchPointGrid(int provider, int gSize,
                                            float fx0, float fy0, float fx1, float fy1,
                                            double zoom) throws Exception {
-        Map<String, double[][]> fields = newFieldMap(gSize);
+        Map<String, double[][]> fields = newFieldMap(gSize, gSize);
         double[][] dirs = new double[gSize][gSize];
         for (double[] row : dirs) Arrays.fill(row, NAN);
 
@@ -679,22 +676,25 @@ final class WeatherOverlay {
         double span = l.stops[l.stops.length - 1] - min;
         float invSpan255 = span <= 0 ? 0f : (float) (255.0 / span);
 
-        int g = grid.length;
-        int n = g - 1;
-        float scale = (float) n / (PIXELS - 1);
+        int rows = grid.length;
+        int cols = grid.length > 0 ? grid[0].length : 0;
+        int nRows = Math.max(1, rows - 1);
+        int nCols = Math.max(1, cols - 1);
+        float scaleX = (float) nCols / (PIXELS - 1);
+        float scaleY = (float) nRows / (PIXELS - 1);
         int[] c0Arr = new int[PIXELS];
         float[] txArr = new float[PIXELS];
         for (int px = 0; px < PIXELS; px++) {
-            float gx = px * scale;
-            int c0 = Math.min(n - 1, (int) gx);
+            float gx = px * scaleX;
+            int c0 = Math.min(nCols - 1, (int) gx);
             c0Arr[px] = c0;
             txArr[px] = gx - c0;
         }
 
         int[] pxBuf = PIX_BUF.get();
         for (int py = 0; py < PIXELS; py++) {
-            float gy = py * scale;
-            int r0 = Math.min(n - 1, (int) gy);
+            float gy = py * scaleY;
+            int r0 = Math.min(nRows - 1, (int) gy);
             float ty = gy - r0;
             double[] rowA = grid[r0], rowB = grid[r0 + 1];
             int off = py * PIXELS;
@@ -718,9 +718,10 @@ final class WeatherOverlay {
     }
 
     private static double bilinearSample(double[][] grid, float gx, float gy) {
-        int n = grid.length - 1;
-        int r0 = Math.max(0, Math.min(n - 1, (int) Math.floor(gy)));
-        int c0 = Math.max(0, Math.min(n - 1, (int) Math.floor(gx)));
+        int nRows = grid.length - 1;
+        int nCols = grid[0].length - 1;
+        int r0 = Math.max(0, Math.min(nRows - 1, (int) Math.floor(gy)));
+        int c0 = Math.max(0, Math.min(nCols - 1, (int) Math.floor(gx)));
         return interpCell(grid[r0][c0], grid[r0][c0 + 1], grid[r0 + 1][c0], grid[r0 + 1][c0 + 1],
                 gx - c0, gy - r0);
     }
@@ -737,31 +738,14 @@ final class WeatherOverlay {
         return wSum > 0 ? sum / wSum : NAN;
     }
 
-    private static Map<String, double[][]> newFieldMap(int size) {
+    private static Map<String, double[][]> newFieldMap(int rows, int cols) {
         Map<String, double[][]> map = new HashMap<>(WEATHER_KEYS.length);
         for (String k : WEATHER_KEYS) {
-            double[][] arr = new double[size][size];
+            double[][] arr = new double[rows][cols];
             for (double[] r : arr) Arrays.fill(r, NAN);
             map.put(k, arr);
         }
         return map;
-    }
-
-    private static String[] buildGridCoords(int gSize, float fx0, float fy0, float fx1, float fy1) {
-        StringBuilder lats = new StringBuilder(gSize * gSize * 8);
-        StringBuilder lons = new StringBuilder(gSize * gSize * 8);
-        for (int r = 0; r < gSize; r++) {
-            double fy = fy0 + (fy1 - fy0) * (r / (double) (gSize - 1));
-            double lat = fyToLat(Math.max(0.02, Math.min(0.98, fy)));
-            for (int c = 0; c < gSize; c++) {
-                double fx = fx0 + (fx1 - fx0) * (c / (double) (gSize - 1));
-                double lon = wrapLon(fx * 360.0 - 180.0);
-                if (lats.length() > 0) { lats.append(','); lons.append(','); }
-                lats.append(String.format(Locale.US, "%.3f", lat));
-                lons.append(String.format(Locale.US, "%.3f", lon));
-            }
-        }
-        return new String[]{lats.toString(), lons.toString()};
     }
 
     private static int blend(int c0, int c1, float t) {
