@@ -11,7 +11,7 @@ import java.util.Locale;
 
 /** Weather domain model, FastJson Open-Meteo streaming parser, and ~800B binary disk codec. */
 public final class WeatherData {
-    private static final int BIN_MAGIC = 0x57444131;
+    private static final int BIN_MAGIC = 0x57444132;
 
     public static final class Place {
         public final String name;
