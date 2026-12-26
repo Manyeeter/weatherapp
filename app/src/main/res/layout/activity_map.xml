@@ -81,9 +81,9 @@
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
-    <Switch
-        android:id="@+id/swPastEvents"
-        style="@style/Widget.Switch"
+    <Button
+        android:id="@+id/btnPastEvents"
+        style="@style/Widget.SoftButton"
         android:layout_marginTop="@dimen/space_xs"
         android:text="@string/map_show_past_events"
         android:visibility="gone" />

@@ -42,6 +42,7 @@ final class Prefs {
     private static final String KEY_MAP_LAYERS = "map_layers";
     private static final String KEY_EXTRA_LAYERS_ADDED = "extra_layers_v2_added";
     private static final String KEY_SHOW_PAST_EVENTS = "show_past_hazard_events";
+    private static final String KEY_HAZARD_WINDOW_DAYS = "hazard_window_days";
     private static final String KEY_UPDATE_CHECK_MIN = "update_check_minutes";
     private static final String KEY_UPDATE_LAST_CHECK = "update_last_check";
     private static final String KEY_UPDATE_LAST_PROMPTED = "update_last_prompted";
@@ -60,8 +61,8 @@ final class Prefs {
         final SharedPreferences sp;
         boolean celsius;
         String windUnit, pressureUnit, precipUnit, distanceUnit;
-        boolean clock24, refreshOnResume, weatherTint, showPastEvents, dailyNotification;
-        int autoRefreshMin, updateCheckMinutes;
+        boolean clock24, refreshOnResume, weatherTint, dailyNotification;
+        int autoRefreshMin, updateCheckMinutes, hazardWindowDays;
         long updateLastCheck;
         String updateLastPrompted, pendingUpdateUrl;
         String themeId, themeMode, dailyView, gpsPinnedKey;
@@ -110,7 +111,10 @@ final class Prefs {
             int rm = sp.getInt(KEY_REFRESH_MIN, 60);
             autoRefreshMin = (rm == 0 || rm == 5 || rm == 15 || rm == 30 || rm == 60) ? rm : 60;
             refreshOnResume = sp.getBoolean(KEY_REFRESH_RESUME, false);
-            showPastEvents = sp.getBoolean(KEY_SHOW_PAST_EVENTS, false);
+            int hw = sp.getInt(KEY_HAZARD_WINDOW_DAYS,
+                    sp.getBoolean(KEY_SHOW_PAST_EVENTS, false)
+                            ? HazardEvents.WINDOW_1_YEAR_DAYS : HazardEvents.DEFAULT_WINDOW_DAYS);
+            hazardWindowDays = HazardEvents.normalizeWindowDays(hw);
             dailyNotification = sp.getBoolean(KEY_DAILY_NOTIFICATION, false);
             int uc = sp.getInt(KEY_UPDATE_CHECK_MIN, 1440);
             updateCheckMinutes = (uc == 0 || uc == 1440 || uc == 10080 || uc == 43200) ? uc : 1440;
@@ -265,10 +269,10 @@ final class Prefs {
         st.sp.edit().putBoolean(KEY_DAILY_NOTIFICATION, v).apply();
     }
 
-    boolean showPastEvents() { return st.showPastEvents; }
-    void setShowPastEvents(boolean v) {
-        st.showPastEvents = v;
-        st.sp.edit().putBoolean(KEY_SHOW_PAST_EVENTS, v).apply();
+    int hazardWindowDays() { return st.hazardWindowDays; }
+    void setHazardWindowDays(int days) {
+        st.hazardWindowDays = HazardEvents.normalizeWindowDays(days);
+        st.sp.edit().putInt(KEY_HAZARD_WINDOW_DAYS, st.hazardWindowDays).apply();
     }
 
     List<String> mapLayers() { return new ArrayList<>(st.mapLayers); }
@@ -390,7 +394,7 @@ final class Prefs {
                 .remove(KEY_WEATHER_TINT).remove(KEY_DAILY_VIEW)
                 .remove(KEY_DETAIL_TILES).remove(KEY_MAIN_TILES)
                 .remove(KEY_MAP_LAYERS).remove(KEY_EXTRA_LAYERS_ADDED)
-                .remove(KEY_SHOW_PAST_EVENTS)
+                .remove(KEY_SHOW_PAST_EVENTS).remove(KEY_HAZARD_WINDOW_DAYS)
                 .remove(KEY_DAILY_NOTIFICATION)
                 .remove(KEY_UPDATE_CHECK_MIN).remove(KEY_UPDATE_LAST_CHECK)
                 .remove(KEY_UPDATE_LAST_PROMPTED).remove(KEY_PENDING_UPDATE_URL)

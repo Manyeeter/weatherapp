@@ -30,11 +30,20 @@ public final class HazardEvents {
     public static final String TYPE_FLOOD = "flood";
     public static final String TYPE_CYCLONE = "cyclone";
 
-    public static final int DEFAULT_WINDOW_DAYS = 30;
-    public static final int PAST_WINDOW_DAYS = 365;
+    public static final int DEFAULT_WINDOW_DAYS = 7;
+    public static final int WINDOW_1_MONTH_DAYS = 30;
+    public static final int WINDOW_3_MONTHS_DAYS = 90;
+    public static final int WINDOW_1_YEAR_DAYS = 365;
+
+    public static int normalizeWindowDays(int days) {
+        return (days == WINDOW_1_MONTH_DAYS || days == WINDOW_3_MONTHS_DAYS
+                || days == WINDOW_1_YEAR_DAYS) ? days : DEFAULT_WINDOW_DAYS;
+    }
 
     private static final String USGS_EQ_URL =
             "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_month.geojson";
+    private static final String USGS_EQ_WEEK_URL =
+            "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson";
     private static final String USGS_EQ_PAST_URL =
             "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&orderby=time&minmagnitude=2.5&limit=300&starttime=";
     private static final String EMSC_EQ_URL =
@@ -101,16 +110,17 @@ public final class HazardEvents {
 
     public static void clearMemoryCache() { feedCache.clear(); }
 
-    private static String cacheKey(String type, boolean includePast) {
-        return includePast ? type + "|past" : type;
+    private static String cacheKey(String type, int windowDays) {
+        return type + "|" + windowDays;
     }
 
     public static List<Event> getCached(String type) {
-        return getCached(type, false);
+        return getCached(type, DEFAULT_WINDOW_DAYS);
     }
 
-    public static List<Event> getCached(String type, boolean includePast) {
-        CachedFeed c = type != null ? feedCache.get(cacheKey(type, includePast)) : null;
+    public static List<Event> getCached(String type, int windowDays) {
+        int days = normalizeWindowDays(windowDays);
+        CachedFeed c = type != null ? feedCache.get(cacheKey(type, days)) : null;
         return (c != null && System.currentTimeMillis() - c.fetchedAt < CACHE_TTL_MS) ? c.events : null;
     }
 
@@ -120,11 +130,12 @@ public final class HazardEvents {
     }
 
     public static List<Event> fetch(String type) throws Exception {
-        return fetch(type, false);
+        return fetch(type, DEFAULT_WINDOW_DAYS);
     }
 
-    public static List<Event> fetch(String type, boolean includePast) throws Exception {
-        String key = cacheKey(type, includePast);
+    public static List<Event> fetch(String type, int windowDays) throws Exception {
+        int days = normalizeWindowDays(windowDays);
+        String key = cacheKey(type, days);
         CachedFeed cached = feedCache.get(key);
         long now = System.currentTimeMillis();
         if (cached != null && now - cached.fetchedAt < CACHE_TTL_MS) {
@@ -134,8 +145,8 @@ public final class HazardEvents {
         ProviderState st = states.computeIfAbsent(type, k -> new ProviderState(count));
         try {
             List<Event> fresh = AppCore.runWithCooldowns(count, st.active, st.cooldowns,
-                    p -> fetchFromProvider(type, p, includePast));
-            fresh = filterByWindow(fresh, includePast);
+                    p -> fetchFromProvider(type, p, days));
+            fresh = filterByWindow(fresh, days);
             feedCache.put(key, new CachedFeed(fresh, System.currentTimeMillis()));
             return fresh;
         } catch (Exception e) {
@@ -144,10 +155,10 @@ public final class HazardEvents {
         }
     }
 
-    /** Keeps only events from the last month unless the user asks for older events. */
-    static List<Event> filterByWindow(List<Event> events, boolean includePast) {
-        if (includePast) return events;
-        long cutoff = System.currentTimeMillis() - DEFAULT_WINDOW_DAYS * DAY_MS;
+    /** Keeps only events inside the selected window (last week by default). */
+    static List<Event> filterByWindow(List<Event> events, int windowDays) {
+        int days = normalizeWindowDays(windowDays);
+        long cutoff = System.currentTimeMillis() - days * DAY_MS;
         List<Event> out = new ArrayList<>(events.size());
         for (Event e : events) {
             if (e.timeMs <= 0 || e.timeMs >= cutoff) out.add(e);
@@ -155,16 +166,20 @@ public final class HazardEvents {
         return out;
     }
 
-    private static String usgsPastUrl() {
-        LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        return USGS_EQ_PAST_URL + today.minusDays(PAST_WINDOW_DAYS)
-                + "&endtime=" + today.minusDays(DEFAULT_WINDOW_DAYS);
+    private static String usgsFeedUrl(int windowDays) {
+        return windowDays <= DEFAULT_WINDOW_DAYS ? USGS_EQ_WEEK_URL : USGS_EQ_URL;
     }
 
-    private static String emscPastUrl() {
+    private static String usgsPastUrl(int windowDays) {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        return EMSC_EQ_PAST_URL + today.minusDays(PAST_WINDOW_DAYS)
-                + "&endtime=" + today.minusDays(DEFAULT_WINDOW_DAYS);
+        return USGS_EQ_PAST_URL + today.minusDays(windowDays)
+                + "&endtime=" + today.minusDays(WINDOW_1_MONTH_DAYS);
+    }
+
+    private static String emscPastUrl(int windowDays) {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        return EMSC_EQ_PAST_URL + today.minusDays(windowDays)
+                + "&endtime=" + today.minusDays(WINDOW_1_MONTH_DAYS);
     }
 
     private interface EventSource {
@@ -178,36 +193,40 @@ public final class HazardEvents {
         } catch (Exception ignored) {}
     }
 
-    private static String eonetUrl(String category, boolean includePast) {
-        if (!includePast) return EONET_CATEGORY_BASE + category
-                + "&status=open&limit=60&days=" + DEFAULT_WINDOW_DAYS;
+    private static String eonetUrl(String category, int windowDays) {
+        if (windowDays <= DEFAULT_WINDOW_DAYS) return EONET_CATEGORY_BASE + category
+                + "&status=open&limit=60&days=" + windowDays;
         return EONET_CATEGORY_BASE + category
-                + "&status=all&limit=200&days=" + PAST_WINDOW_DAYS;
+                + "&status=all&limit=200&days=" + windowDays;
     }
 
-    private static List<Event> fetchFromProvider(String type, int p, boolean includePast) throws Exception {
+    private static List<Event> fetchFromProvider(String type, int p, int windowDays) throws Exception {
         switch (type) {
             case TYPE_EARTHQUAKE:
                 if (p == 0) {
-                    List<Event> all = new ArrayList<>(fetchUsgsEarthquakes(USGS_EQ_URL));
-                    if (includePast) addOlder(all, () -> fetchUsgsEarthquakes(usgsPastUrl()));
+                    List<Event> all = new ArrayList<>(fetchUsgsEarthquakes(usgsFeedUrl(windowDays)));
+                    if (windowDays > WINDOW_1_MONTH_DAYS) {
+                        addOlder(all, () -> fetchUsgsEarthquakes(usgsPastUrl(windowDays)));
+                    }
                     return all;
                 }
                 if (p == 1) {
                     List<Event> all = new ArrayList<>(fetchEmscEarthquakes(EMSC_EQ_URL));
-                    if (includePast) addOlder(all, () -> fetchEmscEarthquakes(emscPastUrl()));
+                    if (windowDays > WINDOW_1_MONTH_DAYS) {
+                        addOlder(all, () -> fetchEmscEarthquakes(emscPastUrl(windowDays)));
+                    }
                     return all;
                 }
                 return fetchGdacs(type, "EQ");
             case TYPE_VOLCANO:
                 return p == 0 ? fetchGdacs(type, "VO")
-                        : (p == 1 ? fetchSmithsonianVolcanoes() : fetchEonet(type, "volcanoes", includePast));
+                        : (p == 1 ? fetchSmithsonianVolcanoes() : fetchEonet(type, "volcanoes", windowDays));
             case TYPE_WILDFIRE:
-                return p == 0 ? fetchGdacs(type, "WF") : fetchEonet(type, "wildfires", includePast);
+                return p == 0 ? fetchGdacs(type, "WF") : fetchEonet(type, "wildfires", windowDays);
             case TYPE_FLOOD:
-                return p == 0 ? fetchGdacs(type, "FL") : fetchEonet(type, "floods", includePast);
+                return p == 0 ? fetchGdacs(type, "FL") : fetchEonet(type, "floods", windowDays);
             case TYPE_CYCLONE:
-                return p == 0 ? fetchGdacs(type, "TC") : fetchEonet(type, "severeStorms", includePast);
+                return p == 0 ? fetchGdacs(type, "TC") : fetchEonet(type, "severeStorms", windowDays);
             default:
                 return Collections.emptyList();
         }
@@ -474,8 +493,8 @@ public final class HazardEvents {
         return list;
     }
 
-    private static List<Event> fetchEonet(String type, String category, boolean includePast) throws Exception {
-        String body = AppCore.httpGet(eonetUrl(category, includePast), AppCore.USER_AGENT);
+    private static List<Event> fetchEonet(String type, String category, int windowDays) throws Exception {
+        String body = AppCore.httpGet(eonetUrl(category, windowDays), AppCore.USER_AGENT);
         FastJson f = new FastJson(body);
         List<Event> list = new ArrayList<>();
         if (!f.beginObject()) return list;

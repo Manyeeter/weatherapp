@@ -128,7 +128,7 @@
     <string name="cache_info">Cached places: %1$d · %2$s</string>
     <string name="cache_cleared">Weather cache cleared</string>
     <string name="about">About</string>
-    <string name="about_version">WeatherApp version 1.4</string>
+    <string name="about_version">WeatherApp version 1.5</string>
     <string name="about_source">Weather data: Open-Meteo, MET Norway, wttr.in (free, no API key)</string>
     <string name="about_omarchy">Design language: Omarchy · installed theme: sandstone</string>
     <string name="reset_settings">Reset settings to defaults</string>
@@ -201,7 +201,14 @@
     <string name="map_layer_add_hint">Tap a map layer to add it back.</string>
     <string name="map_layer_add_desc">Add map layer</string>
     <string name="map_layer_all_shown">All map layers are shown</string>
-    <string name="map_show_past_events">Show older events (up to 1 year)</string>
+    <string name="map_show_past_events">Show older events</string>
+    <string name="map_older_events_title">Show older events</string>
+    <string name="map_older_events_hint">Choose how far back events are shown.</string>
+    <string name="map_older_events_range">Older events: %1$s</string>
+    <string name="map_range_last_week">Last week (default)</string>
+    <string name="map_range_1_month">1 month</string>
+    <string name="map_range_3_months">3 months</string>
+    <string name="map_range_1_year">1 year</string>
     <string name="map_layer_error">Could not load weather layer. Check connection.</string>
     <string name="map_layer_limit">Daily weather service limit reached. Try again later.</string>
     <string name="map_search_error">Search failed. Check connection and try again.</string>
