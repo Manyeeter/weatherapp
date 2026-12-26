@@ -272,12 +272,45 @@ final class WeatherOverlay {
     }
 
     private static final List<Overlay> overlayCache = new ArrayList<>();
-    private static final List<GridData> gridCache = new ArrayList<>();
     private static long aqCooldownUntil = 0L;
+
+    private static final class WeatherLattice {
+        final long fetchedAt;
+        final Map<String, double[][]> fields;
+        final double[][] windDirs;
+        final boolean[][] fetched;
+
+        WeatherLattice(long fetchedAt) {
+            this.fetchedAt = fetchedAt;
+            this.fields = newFieldMap(LATTICE_ROWS, LATTICE_COLS);
+            this.windDirs = new double[LATTICE_ROWS][LATTICE_COLS];
+            for (double[] row : windDirs) Arrays.fill(row, NAN);
+            this.fetched = new boolean[LATTICE_ROWS][LATTICE_COLS];
+        }
+    }
+
+    private static final class AirLattice {
+        final long fetchedAt;
+        final double[][] values;
+        final boolean[][] fetched;
+
+        AirLattice(long fetchedAt) {
+            this.fetchedAt = fetchedAt;
+            this.values = new double[LATTICE_ROWS][LATTICE_COLS];
+            for (double[] row : values) Arrays.fill(row, NAN);
+            this.fetched = new boolean[LATTICE_ROWS][LATTICE_COLS];
+        }
+    }
+
+    private static WeatherLattice weatherLattice;
+    private static AirLattice airLattice;
+    private static final Object WEATHER_LATTICE_LOCK = new Object();
+    private static final Object AIR_LATTICE_LOCK = new Object();
 
     static synchronized void clearMemoryCache() {
         overlayCache.clear();
-        gridCache.clear();
+        synchronized (WEATHER_LATTICE_LOCK) { weatherLattice = null; }
+        synchronized (AIR_LATTICE_LOCK) { airLattice = null; }
     }
 
     static synchronized Overlay getCachedOverlay(String layerId, double zoom, float[] need) {
@@ -294,28 +327,9 @@ final class WeatherOverlay {
         return null;
     }
 
-    private static synchronized GridData getCachedGrid(double zoom, float[] need) {
-        long now = System.currentTimeMillis();
-        for (int i = gridCache.size() - 1; i >= 0; i--) {
-            GridData g = gridCache.get(i);
-            if (now - g.fetchedAt > CACHE_TTL_MS) { gridCache.remove(i); continue; }
-            if (Math.abs(zoom - g.zoom) < 0.8 && covers(g.fx0, g.fy0, g.fx1, g.fy1, need)) {
-                gridCache.remove(i);
-                gridCache.add(g);
-                return g;
-            }
-        }
-        return null;
-    }
-
     private static synchronized void putCachedOverlay(Overlay o) {
         overlayCache.add(o);
         while (overlayCache.size() > MAX_CACHED_OVERLAYS) overlayCache.remove(0);
-    }
-
-    private static synchronized void putCachedGrid(GridData g) {
-        gridCache.add(g);
-        while (gridCache.size() > MAX_CACHED_GRIDS) gridCache.remove(0);
     }
 
     private static boolean covers(float a0, float ay0, float a1, float ay1, float[] b) {
@@ -337,17 +351,143 @@ final class WeatherOverlay {
             return o;
         }
 
-        GridData grid = getCachedGrid(zoom, need);
-        if (grid == null) {
-            grid = fetchWeatherGrid(fx0, fy0, fx1, fy1, zoom);
-            putCachedGrid(grid);
-        }
-        double[][] values = grid.fields.get(layerId);
-        if (values == null) throw new Exception("No weather data for this area");
-        Overlay o = renderBitmap(layerId, grid.fx0, grid.fy0, grid.fx1, grid.fy1, zoom,
-                values, WIND.equals(layerId) ? grid.windDirs : null);
+        Overlay o = WeatherApi.runWithProviderCycling(p -> {
+            if (p == 0) return buildFromLattice(layerId, fx0, fy0, fx1, fy1, zoom);
+            GridData fallback = fetchPointGrid(p, p == 1 ? MET_NO_GRID : WTTR_GRID,
+                    fx0, fy0, fx1, fy1, zoom);
+            double[][] values = fallback.fields.get(layerId);
+            if (values == null) throw new Exception("No weather data for this area");
+            return renderBitmap(layerId, fallback.fx0, fallback.fy0, fallback.fx1, fallback.fy1,
+                    zoom, values, WIND.equals(layerId) ? fallback.windDirs : null);
+        });
         putCachedOverlay(o);
         return o;
+    }
+
+    private static final class LatticeWindow {
+        final int c0, c1, r0, r1;
+        final float fx0, fy0, fx1, fy1;
+
+        LatticeWindow(int c0, int c1, int r0, int r1) {
+            this.c0 = c0;
+            this.c1 = c1;
+            this.r0 = r0;
+            this.r1 = r1;
+            this.fx0 = c0 / (float) LATTICE_COLS;
+            this.fx1 = c1 / (float) LATTICE_COLS;
+            this.fy0 = r0 / (float) (LATTICE_ROWS - 1);
+            this.fy1 = r1 / (float) (LATTICE_ROWS - 1);
+        }
+
+        int cols() { return c1 - c0 + 1; }
+        int rows() { return r1 - r0 + 1; }
+    }
+
+    private static LatticeWindow windowFor(float fx0, float fy0, float fx1, float fy1) {
+        int c0 = (int) Math.floor(fx0 * LATTICE_COLS);
+        int c1 = (int) Math.ceil(fx1 * LATTICE_COLS);
+        if (c1 <= c0) c1 = c0 + 1;
+        int lastRow = LATTICE_ROWS - 1;
+        int r0 = Math.max(0, Math.min(lastRow, (int) Math.floor(fy0 * lastRow)));
+        int r1 = Math.max(0, Math.min(lastRow, (int) Math.ceil(fy1 * lastRow)));
+        if (r1 <= r0) {
+            if (r0 < lastRow) r1 = r0 + 1;
+            else r0 = r1 - 1;
+        }
+        return new LatticeWindow(c0, c1, r0, r1);
+    }
+
+    private static int latticeCol(int col) {
+        return ((col % LATTICE_COLS) + LATTICE_COLS) % LATTICE_COLS;
+    }
+
+    private static Overlay buildFromLattice(String layerId, float fx0, float fy0,
+                                            float fx1, float fy1, double zoom) throws Exception {
+        LatticeWindow w = windowFor(fx0, fy0, fx1, fy1);
+        WeatherLattice lat;
+        synchronized (WEATHER_LATTICE_LOCK) {
+            long now = System.currentTimeMillis();
+            if (weatherLattice == null || now - weatherLattice.fetchedAt > CACHE_TTL_MS) {
+                weatherLattice = new WeatherLattice(now);
+            }
+            List<int[]> missing = new ArrayList<>();
+            for (int r = w.r0; r <= w.r1; r++) {
+                for (int gc = w.c0; gc <= w.c1; gc++) {
+                    int c = latticeCol(gc);
+                    if (!weatherLattice.fetched[r][c]) missing.add(new int[]{r, c});
+                }
+            }
+            if (!missing.isEmpty()) fetchOpenMeteoLattice(weatherLattice, missing);
+            lat = weatherLattice;
+        }
+        Map<String, double[][]> fields = newFieldMap(w.rows(), w.cols());
+        double[][] dirs = new double[w.rows()][w.cols()];
+        for (double[] row : dirs) Arrays.fill(row, NAN);
+        for (int r = 0; r < w.rows(); r++) {
+            int lr = w.r0 + r;
+            for (int c = 0; c < w.cols(); c++) {
+                int lc = latticeCol(w.c0 + c);
+                for (String key : WEATHER_KEYS) fields.get(key)[r][c] = lat.fields.get(key)[lr][lc];
+                dirs[r][c] = lat.windDirs[lr][lc];
+            }
+        }
+        double[][] values = fields.get(layerId);
+        if (values == null) throw new Exception("No weather data for this area");
+        boolean any = false;
+        for (double[] row : values) for (double v : row) if (!Double.isNaN(v)) { any = true; break; }
+        if (!any) throw new Exception("No weather data for this area");
+        return renderBitmap(layerId, w.fx0, w.fy0, w.fx1, w.fy1, zoom,
+                values, WIND.equals(layerId) ? dirs : null);
+    }
+
+    private static String[] latticeCoords(List<int[]> chunk) {
+        StringBuilder lats = new StringBuilder(chunk.size() * 8);
+        StringBuilder lons = new StringBuilder(chunk.size() * 8);
+        for (int[] p : chunk) {
+            double fy = p[0] / (double) (LATTICE_ROWS - 1);
+            double latVal = fyToLat(Math.max(0.02, Math.min(0.98, fy)));
+            double lonVal = -180.0 + p[1] * (360.0 / LATTICE_COLS);
+            if (lats.length() > 0) { lats.append(','); lons.append(','); }
+            lats.append(String.format(Locale.US, "%.3f", latVal));
+            lons.append(String.format(Locale.US, "%.3f", lonVal));
+        }
+        return new String[]{lats.toString(), lons.toString()};
+    }
+
+    private static void fetchOpenMeteoLattice(WeatherLattice lat, List<int[]> missing) throws Exception {
+        for (int start = 0; start < missing.size(); start += LATTICE_BATCH) {
+            int end = Math.min(missing.size(), start + LATTICE_BATCH);
+            List<int[]> chunk = missing.subList(start, end);
+            String[] coords = latticeCoords(chunk);
+            String url = "https://api.open-meteo.com/v1/forecast?latitude=" + coords[0]
+                    + "&longitude=" + coords[1]
+                    + "&current=temperature_2m,apparent_temperature,dew_point_2m,"
+                    + "precipitation,snowfall,snow_depth,cloud_cover,relative_humidity_2m,"
+                    + "pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,"
+                    + "uv_index,visibility&wind_speed_unit=kmh&temperature_unit=celsius"
+                    + "&precipitation_unit=mm&timezone=GMT";
+            String body = AppCore.httpGet(url, AppCore.USER_AGENT).trim();
+            FastJson f = new FastJson(body);
+            int i = 0;
+            if (f.beginArray()) {
+                while (f.hasNextArrayElement()) {
+                    if (i < chunk.size()) {
+                        int[] p = chunk.get(i);
+                        if (f.beginObject()) {
+                            readOpenMeteoCell(f, lat.fields, lat.windDirs, p[0], p[1]);
+                            lat.fetched[p[0]][p[1]] = true;
+                        } else f.skip();
+                    } else f.skip();
+                    i++;
+                }
+            } else if (f.beginObject() && !chunk.isEmpty()) {
+                int[] p = chunk.get(0);
+                readOpenMeteoCell(f, lat.fields, lat.windDirs, p[0], p[1]);
+                lat.fetched[p[0]][p[1]] = true;
+                i = 1;
+            }
+            if (i < chunk.size()) throw new Exception("Incomplete weather grid response");
+        }
     }
 
     private static Overlay fetchAirOverlay(float fx0, float fy0, float fx1, float fy1,
@@ -355,31 +495,72 @@ final class WeatherOverlay {
         if (System.currentTimeMillis() < aqCooldownUntil) {
             throw new AppCore.RateLimitException("AQ rate limit");
         }
-        String[] coords = buildGridCoords(GRID, fx0, fy0, fx1, fy1);
-        String url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + coords[0]
-                + "&longitude=" + coords[1] + "&current=european_aqi&timezone=GMT";
+        LatticeWindow w = windowFor(fx0, fy0, fx1, fy1);
         try {
-            String body = AppCore.httpGet(url, AppCore.USER_AGENT).trim();
-            double[][] values = new double[GRID][GRID];
-            for (double[] row : values) Arrays.fill(row, NAN);
-            boolean any = false;
-            FastJson f = new FastJson(body);
-            int i = 0;
-            if (f.beginArray()) {
-                while (f.hasNextArrayElement() && i < GRID * GRID) {
-                    double v = parseCurrentAq(f);
-                    if (!Double.isNaN(v)) { values[i / GRID][i % GRID] = v; any = true; }
-                    i++;
+            synchronized (AIR_LATTICE_LOCK) {
+                long now = System.currentTimeMillis();
+                if (airLattice == null || now - airLattice.fetchedAt > CACHE_TTL_MS) {
+                    airLattice = new AirLattice(now);
                 }
-            } else if (f.beginObject()) {
-                double v = parseCurrentAqObj(f);
-                if (!Double.isNaN(v)) { values[0][0] = v; any = true; }
+                List<int[]> missing = new ArrayList<>();
+                for (int r = w.r0; r <= w.r1; r++) {
+                    for (int gc = w.c0; gc <= w.c1; gc++) {
+                        int c = latticeCol(gc);
+                        if (!airLattice.fetched[r][c]) missing.add(new int[]{r, c});
+                    }
+                }
+                if (!missing.isEmpty()) fetchAirLattice(airLattice, missing);
             }
+            double[][] values = new double[w.rows()][w.cols()];
+            synchronized (AIR_LATTICE_LOCK) {
+                for (int r = 0; r < w.rows(); r++) {
+                    int lr = w.r0 + r;
+                    for (int c = 0; c < w.cols(); c++) {
+                        values[r][c] = airLattice.values[lr][latticeCol(w.c0 + c)];
+                    }
+                }
+            }
+            boolean any = false;
+            for (double[] row : values) for (double v : row) if (!Double.isNaN(v)) { any = true; break; }
             if (!any) throw new Exception("No air quality data for this area");
-            return renderBitmap(AIR, fx0, fy0, fx1, fy1, zoom, values, null);
+            return renderBitmap(AIR, w.fx0, w.fy0, w.fx1, w.fy1, zoom, values, null);
         } catch (AppCore.RateLimitException e) {
             aqCooldownUntil = System.currentTimeMillis() + AppCore.RATE_LIMIT_COOLDOWN_MS;
             throw e;
+        }
+    }
+
+    private static void fetchAirLattice(AirLattice lat, List<int[]> missing) throws Exception {
+        for (int start = 0; start < missing.size(); start += LATTICE_BATCH) {
+            int end = Math.min(missing.size(), start + LATTICE_BATCH);
+            List<int[]> chunk = missing.subList(start, end);
+            String[] coords = latticeCoords(chunk);
+            String url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + coords[0]
+                    + "&longitude=" + coords[1] + "&current=european_aqi&timezone=GMT";
+            String body = AppCore.httpGet(url, AppCore.USER_AGENT).trim();
+            FastJson f = new FastJson(body);
+            int i = 0;
+            if (f.beginArray()) {
+                while (f.hasNextArrayElement()) {
+                    if (i < chunk.size()) {
+                        double v = parseCurrentAq(f);
+                        int[] p = chunk.get(i);
+                        if (!Double.isNaN(v)) lat.values[p[0]][p[1]] = v;
+                        lat.fetched[p[0]][p[1]] = true;
+                    } else f.skip();
+                    i++;
+                }
+            } else if (f.beginObject() && !chunk.isEmpty()) {
+                double v = parseCurrentAqObj(f);
+                int[] p = chunk.get(0);
+                if (!Double.isNaN(v)) lat.values[p[0]][p[1]] = v;
+                lat.fetched[p[0]][p[1]] = true;
+                i = 1;
+            }
+            if (i < chunk.size()) throw new Exception("Incomplete air quality response");
+            if (!lat.fetched[chunk.get(0)[0]][chunk.get(0)[1]]) {
+                lat.fetched[chunk.get(0)[0]][chunk.get(0)[1]] = true;
+            }
         }
     }
 
@@ -399,47 +580,6 @@ final class WeatherOverlay {
             } else f.skip();
         }
         return v;
-    }
-
-    private static GridData fetchWeatherGrid(float fx0, float fy0, float fx1, float fy1,
-                                             double zoom) throws Exception {
-        return WeatherApi.runWithProviderCycling(p -> {
-            if (p == 0) return fetchOpenMeteoGrid(fx0, fy0, fx1, fy1, zoom);
-            if (p == 1) return fetchPointGrid(1, MET_NO_GRID, fx0, fy0, fx1, fy1, zoom);
-            return fetchPointGrid(2, WTTR_GRID, fx0, fy0, fx1, fy1, zoom);
-        });
-    }
-
-    private static GridData fetchOpenMeteoGrid(float fx0, float fy0, float fx1, float fy1,
-                                               double zoom) throws Exception {
-        String[] coords = buildGridCoords(GRID, fx0, fy0, fx1, fy1);
-        String url = "https://api.open-meteo.com/v1/forecast?latitude=" + coords[0]
-                + "&longitude=" + coords[1]
-                + "&current=temperature_2m,apparent_temperature,dew_point_2m,"
-                + "precipitation,snowfall,snow_depth,cloud_cover,relative_humidity_2m,"
-                + "pressure_msl,wind_speed_10m,wind_gusts_10m,wind_direction_10m,"
-                + "uv_index,visibility&wind_speed_unit=kmh&temperature_unit=celsius"
-                + "&precipitation_unit=mm&timezone=GMT";
-
-        String body = AppCore.httpGet(url, AppCore.USER_AGENT).trim();
-        Map<String, double[][]> fields = newFieldMap(GRID);
-        double[][] dirs = new double[GRID][GRID];
-        for (double[] row : dirs) Arrays.fill(row, NAN);
-        boolean any = false;
-
-        FastJson f = new FastJson(body);
-        int i = 0;
-        if (f.beginArray()) {
-            while (f.hasNextArrayElement() && i < GRID * GRID) {
-                if (f.beginObject()) any |= readOpenMeteoCell(f, fields, dirs, i / GRID, i % GRID);
-                else f.skip();
-                i++;
-            }
-        } else if (f.beginObject()) {
-            any = readOpenMeteoCell(f, fields, dirs, 0, 0);
-        }
-        if (!any) throw new Exception("No weather data for this area");
-        return new GridData(fx0, fy0, fx1, fy1, zoom, System.currentTimeMillis(), fields, dirs);
     }
 
     private static boolean readOpenMeteoCell(FastJson f, Map<String, double[][]> fields,
