@@ -8,8 +8,8 @@ dependencies and needs no API keys.
 Get the latest signed APK from the
 [Releases page](https://github.com/Manyeeter/weatherapp/releases/latest).
 
-Direct link for version 1.3:
-[WeatherApp-1.3.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.3.apk)
+Direct link for version 1.4:
+[WeatherApp-1.4.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.4.apk)
 
 Requirements: Android 8.0 (API 26) or newer. The APK is signed, so it installs on any supported
 phone or tablet.
@@ -43,6 +43,8 @@ To install:
   - When zoomed in to about the size of the Netherlands, the map shows the measured value at places on the map
   - Hazard event layers (earthquakes, volcanoes, wildfires, floods, cyclones) show events from
     the last 30 days by default; a switch under the layer strip shows older events (up to 1 year)
+- Daily weather notification: one notification each morning at 7:00 with the weather of the day
+  for the active place; turn it on or off in Settings
 - Pull down at the top of a page to refresh (no refresh button)
 - Settings page (gear icon): units (temperature, wind, pressure, precipitation, visibility,
   clock format), auto-refresh interval, refresh on open, update-check frequency and a manual
@@ -74,6 +76,9 @@ Permissions:
 - Internet: needed for weather data and map tiles.
 - Coarse location: used only when you tap the location icon in the search bar. The app does not
   store your location.
+- Notifications: used only for the optional daily weather notification. On Android 13 and newer,
+  the app asks for this permission when you turn the notification on.
+- Run at startup: used only to set the daily notification again after a reboot.
 - Install unknown apps: used only for in-app updates from GitHub Releases.
 
 Privacy: the app has no accounts and no tracking. Saved places and settings stay on your device.
