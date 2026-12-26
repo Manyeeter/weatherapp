@@ -319,6 +319,9 @@ final class WeatherOverlay {
         overlayCache.clear();
         synchronized (WEATHER_LATTICE_LOCK) { weatherLattice = null; }
         synchronized (AIR_LATTICE_LOCK) { airLattice = null; }
+        aqCooldownUntil = 0L;
+        Arrays.fill(overlayCooldowns, 0L);
+        overlayActive[0] = 0;
     }
 
     static synchronized Overlay getCachedOverlay(String layerId, double zoom, float[] need) {
