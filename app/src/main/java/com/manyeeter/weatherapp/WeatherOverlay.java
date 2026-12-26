@@ -54,7 +54,6 @@ final class WeatherOverlay {
     private static final double NAN = Double.NaN;
     private static final long CACHE_TTL_MS = 30 * 60_000L;
     private static final int MAX_CACHED_OVERLAYS = 24;
-    private static final int MAX_CACHED_GRIDS = 12;
 
     private static final ThreadLocal<int[]> PIX_BUF = ThreadLocal.withInitial(() -> new int[PIXELS * PIXELS]);
 
@@ -312,6 +311,9 @@ final class WeatherOverlay {
     private static AirLattice airLattice;
     private static final Object WEATHER_LATTICE_LOCK = new Object();
     private static final Object AIR_LATTICE_LOCK = new Object();
+    private static final int OVERLAY_PROVIDERS = 3;
+    private static final int[] overlayActive = {0};
+    private static final long[] overlayCooldowns = new long[OVERLAY_PROVIDERS];
 
     static synchronized void clearMemoryCache() {
         overlayCache.clear();
@@ -357,7 +359,7 @@ final class WeatherOverlay {
             return o;
         }
 
-        Overlay o = WeatherApi.runWithProviderCycling(p -> {
+        Overlay o = AppCore.runWithCooldowns(OVERLAY_PROVIDERS, overlayActive, overlayCooldowns, p -> {
             if (p == 0) return buildFromLattice(layerId, fx0, fy0, fx1, fy1, zoom);
             GridData fallback = fetchPointGrid(p, p == 1 ? MET_NO_GRID : WTTR_GRID,
                     fx0, fy0, fx1, fy1, zoom);

@@ -8,8 +8,8 @@ dependencies and needs no API keys.
 Get the latest signed APK from the
 [Releases page](https://github.com/Manyeeter/weatherapp/releases/latest).
 
-Direct link for version 1.4:
-[WeatherApp-1.4.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.4.apk)
+Direct link for version 1.5:
+[WeatherApp-1.5.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.5.apk)
 
 Requirements: Android 8.0 (API 26) or newer. The APK is signed, so it installs on any supported
 phone or tablet.
@@ -22,6 +22,7 @@ To install:
 ## Features
 - City search with multiple matches (geocoding via Open-Meteo); submit with the keyboard search key
 - Location icon inside the search bar (coarse location permission); shows the closest city name, not "My location"
+- When the app opens on the current location page, the current location is updated again
 - Current temperature, condition, feels-like, high/low
 - Details: feels-like, humidity, wind and direction, gusts, pressure, visibility, UV index,
   dew point, precipitation, rain chance, cloud cover, sunrise, sunset, air quality (European AQI)
@@ -41,8 +42,10 @@ To install:
     the searched city
   - Wind layer shows arrows for the wind direction; longer arrows mean faster wind
   - When zoomed in to about the size of the Netherlands, the map shows the measured value at places on the map
+  - Weather layer colours stay the same at a place at every zoom level
   - Hazard event layers (earthquakes, volcanoes, wildfires, floods, cyclones) show events from
-    the last 30 days by default; a switch under the layer strip shows older events (up to 1 year)
+    the last week by default; the Show older events button under the layer strip allows
+    1 month, 3 months or 1 year
 - Daily weather notification: one notification each morning at 7:00 with the weather of the day
   for the active place; turn it on or off in Settings
 - Pull down at the top of a page to refresh (no refresh button)
