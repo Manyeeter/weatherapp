@@ -134,6 +134,17 @@
     <string name="reset_settings">Reset settings to defaults</string>
     <string name="settings_reset">Settings reset to defaults</string>
 
+    <!-- Daily notification -->
+    <string name="daily_notification">Daily notification</string>
+    <string name="daily_notification_toggle">Daily weather notification</string>
+    <string name="daily_notification_desc">Send one notification each morning at 7:00 about the weather of the day.</string>
+    <string name="daily_notification_permission_denied">Notifications are blocked. Allow them in system settings.</string>
+    <string name="channel_daily_weather">Daily weather</string>
+    <string name="channel_daily_weather_desc">One notification each morning with today\'s weather.</string>
+    <string name="notification_title">Weather today in %1$s</string>
+    <string name="notification_text">%1$s · High %2$s · Low %3$s</string>
+    <string name="notification_text_rain">%1$s · High %2$s · Low %3$s · Rain %4$d%%</string>
+
     <!-- App updates -->
     <string name="app_updates">App updates</string>
     <string name="update_check_frequency">Check for updates</string>

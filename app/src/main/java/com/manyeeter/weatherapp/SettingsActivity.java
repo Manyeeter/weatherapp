@@ -1,7 +1,10 @@
 package com.manyeeter.weatherapp;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.ContextThemeWrapper;
 import android.view.View;
@@ -20,7 +23,10 @@ public class SettingsActivity extends Activity {
 
     private interface StrPick { void pick(String val); }
 
+    private static final int NOTIFICATION_PERMISSION_REQUEST = 44;
+
     private Prefs prefs;
+    private Switch swDailyNotification;
     private ThemeManager.Colors colors;
     private String appliedThemeKey;
     private TextView textThemeName, textCacheInfo, textUpdateStatus;
@@ -73,6 +79,10 @@ public class SettingsActivity extends Activity {
         swResume.setChecked(prefs.refreshOnResume());
         swResume.setOnCheckedChangeListener((b, chk) -> prefs.setRefreshOnResume(chk));
 
+        swDailyNotification = findViewById(R.id.swDailyNotification);
+        swDailyNotification.setChecked(prefs.dailyNotification());
+        swDailyNotification.setOnCheckedChangeListener((b, chk) -> setDailyNotification(chk));
+
         LinearLayout updateFreqSlot = findViewById(R.id.updateFreqSlot);
         addOptionRow(updateFreqSlot, R.string.update_check_frequency,
                 new String[]{"0", "1440", "10080", "43200"},
@@ -120,6 +130,7 @@ public class SettingsActivity extends Activity {
 
         findViewById(R.id.btnResetSettings).setOnClickListener(v -> {
             prefs.resetSettings();
+            DailyWeatherNotifier.cancel(this);
             Toast.makeText(this, R.string.settings_reset, Toast.LENGTH_SHORT).show();
             finish();
             startActivity(new Intent(this, SettingsActivity.class));
@@ -127,6 +138,41 @@ public class SettingsActivity extends Activity {
 
         updateThemeName();
         refreshCacheInfoAsync();
+    }
+
+    private void setDailyNotification(boolean enabled) {
+        if (!enabled) {
+            prefs.setDailyNotification(false);
+            DailyWeatherNotifier.cancel(this);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    NOTIFICATION_PERMISSION_REQUEST);
+            return;
+        }
+        enableDailyNotification();
+    }
+
+    private void enableDailyNotification() {
+        prefs.setDailyNotification(true);
+        DailyWeatherNotifier.schedule(this);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != NOTIFICATION_PERMISSION_REQUEST) return;
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            enableDailyNotification();
+        } else {
+            prefs.setDailyNotification(false);
+            if (swDailyNotification != null) swDailyNotification.setChecked(false);
+            Toast.makeText(this, R.string.daily_notification_permission_denied,
+                    Toast.LENGTH_LONG).show();
+        }
     }
 
     private void addOptionRow(LinearLayout parent, int labelRes, String[] keys, int[] titleRes,

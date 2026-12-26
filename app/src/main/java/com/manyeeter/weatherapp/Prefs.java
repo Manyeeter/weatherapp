@@ -46,6 +46,7 @@ final class Prefs {
     private static final String KEY_UPDATE_LAST_CHECK = "update_last_check";
     private static final String KEY_UPDATE_LAST_PROMPTED = "update_last_prompted";
     private static final String KEY_PENDING_UPDATE_URL = "pending_update_url";
+    private static final String KEY_DAILY_NOTIFICATION = "daily_notification";
 
     private static final String DEFAULT_MAIN_TILES = "weather,hourly,daily,aqi,uv,sun,moon,details";
     private static final String DEFAULT_DETAIL_TILES =
@@ -59,7 +60,7 @@ final class Prefs {
         final SharedPreferences sp;
         boolean celsius;
         String windUnit, pressureUnit, precipUnit, distanceUnit;
-        boolean clock24, refreshOnResume, weatherTint, showPastEvents;
+        boolean clock24, refreshOnResume, weatherTint, showPastEvents, dailyNotification;
         int autoRefreshMin, updateCheckMinutes;
         long updateLastCheck;
         String updateLastPrompted, pendingUpdateUrl;
@@ -110,6 +111,7 @@ final class Prefs {
             autoRefreshMin = (rm == 0 || rm == 5 || rm == 15 || rm == 30 || rm == 60) ? rm : 60;
             refreshOnResume = sp.getBoolean(KEY_REFRESH_RESUME, false);
             showPastEvents = sp.getBoolean(KEY_SHOW_PAST_EVENTS, false);
+            dailyNotification = sp.getBoolean(KEY_DAILY_NOTIFICATION, false);
             int uc = sp.getInt(KEY_UPDATE_CHECK_MIN, 1440);
             updateCheckMinutes = (uc == 0 || uc == 1440 || uc == 10080 || uc == 43200) ? uc : 1440;
             updateLastCheck = sp.getLong(KEY_UPDATE_LAST_CHECK, 0L);
@@ -257,6 +259,12 @@ final class Prefs {
         else st.sp.edit().putString(KEY_PENDING_UPDATE_URL, url).apply();
     }
 
+    boolean dailyNotification() { return st.dailyNotification; }
+    void setDailyNotification(boolean v) {
+        st.dailyNotification = v;
+        st.sp.edit().putBoolean(KEY_DAILY_NOTIFICATION, v).apply();
+    }
+
     boolean showPastEvents() { return st.showPastEvents; }
     void setShowPastEvents(boolean v) {
         st.showPastEvents = v;
@@ -383,6 +391,7 @@ final class Prefs {
                 .remove(KEY_DETAIL_TILES).remove(KEY_MAIN_TILES)
                 .remove(KEY_MAP_LAYERS).remove(KEY_EXTRA_LAYERS_ADDED)
                 .remove(KEY_SHOW_PAST_EVENTS)
+                .remove(KEY_DAILY_NOTIFICATION)
                 .remove(KEY_UPDATE_CHECK_MIN).remove(KEY_UPDATE_LAST_CHECK)
                 .remove(KEY_UPDATE_LAST_PROMPTED).remove(KEY_PENDING_UPDATE_URL)
                 .putBoolean(KEY_FRONT_PAGE_V2, true)

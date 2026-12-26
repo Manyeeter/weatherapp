@@ -69,6 +69,12 @@
                 <TextView style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_xs" android:text="@string/refresh_on_resume_desc" />
             </LinearLayout>
 
+            <LinearLayout style="@style/Widget.Card">
+                <TextView style="@style/Text.CardTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/daily_notification" />
+                <Switch android:id="@+id/swDailyNotification" style="@style/Widget.Switch" android:layout_marginTop="@dimen/space_sm" android:text="@string/daily_notification_toggle" />
+                <TextView style="@style/Text.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="@dimen/space_xs" android:text="@string/daily_notification_desc" />
+            </LinearLayout>
+
             <LinearLayout android:id="@+id/appUpdatesCard" style="@style/Widget.Card">
                 <TextView style="@style/Text.CardTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/app_updates" />
                 <LinearLayout android:id="@+id/updateFreqSlot" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
