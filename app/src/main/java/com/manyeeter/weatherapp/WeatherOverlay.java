@@ -41,7 +41,13 @@ final class WeatherOverlay {
             TEMP, FEELS, RAIN, SNOW, WIND, GUSTS, CLOUD, PRESSURE, HUMIDITY, DEW, UV, VISIBILITY
     };
 
-    static final int GRID = 5;
+    /**
+     * Fixed global sample lattice. The sample points never depend on zoom or pan, so
+     * bilinear interpolation at a place gives the same value at every zoom level.
+     */
+    private static final int LATTICE_COLS = 24;
+    private static final int LATTICE_ROWS = 12;
+    private static final int LATTICE_BATCH = 96;
     private static final int MET_NO_GRID = 4;
     private static final int WTTR_GRID = 3;
     private static final int PIXELS = 48;
@@ -194,7 +200,7 @@ final class WeatherOverlay {
         final String layerId;
         final float fx0, fy0, fx1, fy1;
         final Bitmap bitmap;
-        final int gridSize;
+        final int gridRows, gridCols;
         final double[][] grid;
         final double[][] dirs;
         final long fetchedAt;
@@ -208,7 +214,8 @@ final class WeatherOverlay {
             this.fx1 = fx1;
             this.fy1 = fy1;
             this.bitmap = bitmap;
-            this.gridSize = grid.length;
+            this.gridRows = grid.length;
+            this.gridCols = grid.length > 0 ? grid[0].length : 0;
             this.grid = grid;
             this.dirs = dirs;
             this.fetchedAt = fetchedAt;
@@ -227,7 +234,7 @@ final class WeatherOverlay {
             }
             float u = (shiftedFx - fx0) / spanX;
             float v = (fy - fy0) / (fy1 - fy0);
-            return bilinearSample(grid, u * (gridSize - 1), v * (gridSize - 1));
+            return bilinearSample(grid, u * (gridCols - 1), v * (gridRows - 1));
         }
 
         double dirAt(float fx, float fy) {
@@ -238,8 +245,8 @@ final class WeatherOverlay {
             if (shiftedFx < fx0 || shiftedFx > fx1) return NAN;
             float u = (shiftedFx - fx0) / (fx1 - fx0);
             float v = (fy - fy0) / (fy1 - fy0);
-            int c = Math.max(0, Math.min(gridSize - 1, Math.round(u * (gridSize - 1))));
-            int r = Math.max(0, Math.min(gridSize - 1, Math.round(v * (gridSize - 1))));
+            int c = Math.max(0, Math.min(gridCols - 1, Math.round(u * (gridCols - 1))));
+            int r = Math.max(0, Math.min(gridRows - 1, Math.round(v * (gridRows - 1))));
             return dirs[r][c];
         }
     }
