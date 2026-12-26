@@ -201,13 +201,15 @@ final class WeatherOverlay {
         final float fx0, fy0, fx1, fy1;
         final Bitmap bitmap;
         final int gridRows, gridCols;
+        final float gridFx0, gridFy0, gridFx1, gridFy1;
         final double[][] grid;
         final double[][] dirs;
         final long fetchedAt;
         final double zoom;
 
         Overlay(String layerId, float fx0, float fy0, float fx1, float fy1,
-                Bitmap bitmap, double[][] grid, double[][] dirs, long fetchedAt, double zoom) {
+                Bitmap bitmap, double[][] grid, double[][] dirs, long fetchedAt, double zoom,
+                float gridFx0, float gridFy0, float gridFx1, float gridFy1) {
             this.layerId = layerId;
             this.fx0 = fx0;
             this.fy0 = fy0;
@@ -216,6 +218,10 @@ final class WeatherOverlay {
             this.bitmap = bitmap;
             this.gridRows = grid.length;
             this.gridCols = grid.length > 0 ? grid[0].length : 0;
+            this.gridFx0 = gridFx0;
+            this.gridFy0 = gridFy0;
+            this.gridFx1 = gridFx1;
+            this.gridFy1 = gridFy1;
             this.grid = grid;
             this.dirs = dirs;
             this.fetchedAt = fetchedAt;
@@ -223,28 +229,28 @@ final class WeatherOverlay {
         }
 
         double valueAt(float fx, float fy) {
-            if (fy < fy0 || fy > fy1) return NAN;
-            float spanX = fx1 - fx0;
+            if (fy < gridFy0 || fy > gridFy1) return NAN;
+            float spanX = gridFx1 - gridFx0;
             float shiftedFx = fx;
-            if (shiftedFx < fx0) shiftedFx += 1f;
-            if (shiftedFx > fx1) shiftedFx -= 1f;
-            if (shiftedFx < fx0 || shiftedFx > fx1) {
-                if (spanX >= 0.999f) shiftedFx = Math.max(fx0, Math.min(fx1, fx));
+            if (shiftedFx < gridFx0) shiftedFx += 1f;
+            if (shiftedFx > gridFx1) shiftedFx -= 1f;
+            if (shiftedFx < gridFx0 || shiftedFx > gridFx1) {
+                if (spanX >= 0.999f) shiftedFx = Math.max(gridFx0, Math.min(gridFx1, fx));
                 else return NAN;
             }
-            float u = (shiftedFx - fx0) / spanX;
-            float v = (fy - fy0) / (fy1 - fy0);
+            float u = (shiftedFx - gridFx0) / spanX;
+            float v = (fy - gridFy0) / (gridFy1 - gridFy0);
             return bilinearSample(grid, u * (gridCols - 1), v * (gridRows - 1));
         }
 
         double dirAt(float fx, float fy) {
-            if (dirs == null || fy < fy0 || fy > fy1) return NAN;
+            if (dirs == null || fy < gridFy0 || fy > gridFy1) return NAN;
             float shiftedFx = fx;
-            if (shiftedFx < fx0) shiftedFx += 1f;
-            if (shiftedFx > fx1) shiftedFx -= 1f;
-            if (shiftedFx < fx0 || shiftedFx > fx1) return NAN;
-            float u = (shiftedFx - fx0) / (fx1 - fx0);
-            float v = (fy - fy0) / (fy1 - fy0);
+            if (shiftedFx < gridFx0) shiftedFx += 1f;
+            if (shiftedFx > gridFx1) shiftedFx -= 1f;
+            if (shiftedFx < gridFx0 || shiftedFx > gridFx1) return NAN;
+            float u = (shiftedFx - gridFx0) / (gridFx1 - gridFx0);
+            float v = (fy - gridFy0) / (gridFy1 - gridFy0);
             int c = Math.max(0, Math.min(gridCols - 1, Math.round(u * (gridCols - 1))));
             int r = Math.max(0, Math.min(gridRows - 1, Math.round(v * (gridRows - 1))));
             return dirs[r][c];
@@ -357,8 +363,9 @@ final class WeatherOverlay {
                     fx0, fy0, fx1, fy1, zoom);
             double[][] values = fallback.fields.get(layerId);
             if (values == null) throw new Exception("No weather data for this area");
-            return renderBitmap(layerId, fallback.fx0, fallback.fy0, fallback.fx1, fallback.fy1,
-                    zoom, values, WIND.equals(layerId) ? fallback.windDirs : null);
+            return renderBitmap(layerId, fx0, fy0, fx1, fy1, zoom, values,
+                    WIND.equals(layerId) ? fallback.windDirs : null,
+                    fallback.fx0, fallback.fy0, fallback.fx1, fallback.fy1);
         });
         putCachedOverlay(o);
         return o;
@@ -411,10 +418,14 @@ final class WeatherOverlay {
                 weatherLattice = new WeatherLattice(now);
             }
             List<int[]> missing = new ArrayList<>();
+            boolean[][] seen = new boolean[LATTICE_ROWS][LATTICE_COLS];
             for (int r = w.r0; r <= w.r1; r++) {
                 for (int gc = w.c0; gc <= w.c1; gc++) {
                     int c = latticeCol(gc);
-                    if (!weatherLattice.fetched[r][c]) missing.add(new int[]{r, c});
+                    if (!weatherLattice.fetched[r][c] && !seen[r][c]) {
+                        seen[r][c] = true;
+                        missing.add(new int[]{r, c});
+                    }
                 }
             }
             if (!missing.isEmpty()) fetchOpenMeteoLattice(weatherLattice, missing);
@@ -436,8 +447,9 @@ final class WeatherOverlay {
         boolean any = false;
         for (double[] row : values) for (double v : row) if (!Double.isNaN(v)) { any = true; break; }
         if (!any) throw new Exception("No weather data for this area");
-        return renderBitmap(layerId, w.fx0, w.fy0, w.fx1, w.fy1, zoom,
-                values, WIND.equals(layerId) ? dirs : null);
+        return renderBitmap(layerId, fx0, fy0, fx1, fy1, zoom,
+                values, WIND.equals(layerId) ? dirs : null,
+                w.fx0, w.fy0, w.fx1, w.fy1);
     }
 
     private static String[] latticeCoords(List<int[]> chunk) {
@@ -503,10 +515,14 @@ final class WeatherOverlay {
                     airLattice = new AirLattice(now);
                 }
                 List<int[]> missing = new ArrayList<>();
+                boolean[][] seen = new boolean[LATTICE_ROWS][LATTICE_COLS];
                 for (int r = w.r0; r <= w.r1; r++) {
                     for (int gc = w.c0; gc <= w.c1; gc++) {
                         int c = latticeCol(gc);
-                        if (!airLattice.fetched[r][c]) missing.add(new int[]{r, c});
+                        if (!airLattice.fetched[r][c] && !seen[r][c]) {
+                            seen[r][c] = true;
+                            missing.add(new int[]{r, c});
+                        }
                     }
                 }
                 if (!missing.isEmpty()) fetchAirLattice(airLattice, missing);
@@ -523,7 +539,8 @@ final class WeatherOverlay {
             boolean any = false;
             for (double[] row : values) for (double v : row) if (!Double.isNaN(v)) { any = true; break; }
             if (!any) throw new Exception("No air quality data for this area");
-            return renderBitmap(AIR, w.fx0, w.fy0, w.fx1, w.fy1, zoom, values, null);
+            return renderBitmap(AIR, fx0, fy0, fx1, fy1, zoom, values, null,
+                    w.fx0, w.fy0, w.fx1, w.fy1);
         } catch (AppCore.RateLimitException e) {
             aqCooldownUntil = System.currentTimeMillis() + AppCore.RATE_LIMIT_COOLDOWN_MS;
             throw e;
@@ -669,7 +686,8 @@ final class WeatherOverlay {
 
     /** Renders grid into reusable PIXELS x PIXELS buffer using 256-entry layer ARGB LUT (~27x faster). */
     private static Overlay renderBitmap(String layerId, float fx0, float fy0, float fx1, float fy1,
-                                        double zoom, double[][] grid, double[][] dirs) {
+                                        double zoom, double[][] grid, double[][] dirs,
+                                        float gridFx0, float gridFy0, float gridFx1, float gridFy1) {
         Layer l = layer(layerId);
         int[] lut = l.ensureLut();
         float min = (float) l.stops[0];
@@ -680,22 +698,26 @@ final class WeatherOverlay {
         int cols = grid.length > 0 ? grid[0].length : 0;
         int nRows = Math.max(1, rows - 1);
         int nCols = Math.max(1, cols - 1);
-        float scaleX = (float) nCols / (PIXELS - 1);
-        float scaleY = (float) nRows / (PIXELS - 1);
+        float gridSpanX = gridFx1 - gridFx0;
+        float gridSpanY = gridFy1 - gridFy0;
         int[] c0Arr = new int[PIXELS];
         float[] txArr = new float[PIXELS];
+        float[] fxArr = new float[PIXELS];
         for (int px = 0; px < PIXELS; px++) {
-            float gx = px * scaleX;
-            int c0 = Math.min(nCols - 1, (int) gx);
+            float fx = fx0 + (fx1 - fx0) * px / (float) (PIXELS - 1);
+            fxArr[px] = fx;
+            float gx = (fx - gridFx0) / gridSpanX * nCols;
+            int c0 = Math.max(0, Math.min(nCols - 1, (int) gx));
             c0Arr[px] = c0;
-            txArr[px] = gx - c0;
+            txArr[px] = Math.max(0f, Math.min(1f, gx - c0));
         }
 
         int[] pxBuf = PIX_BUF.get();
         for (int py = 0; py < PIXELS; py++) {
-            float gy = py * scaleY;
-            int r0 = Math.min(nRows - 1, (int) gy);
-            float ty = gy - r0;
+            float fy = fy0 + (fy1 - fy0) * py / (float) (PIXELS - 1);
+            float gy = (fy - gridFy0) / gridSpanY * nRows;
+            int r0 = Math.max(0, Math.min(nRows - 1, (int) gy));
+            float ty = Math.max(0f, Math.min(1f, gy - r0));
             double[] rowA = grid[r0], rowB = grid[r0 + 1];
             int off = py * PIXELS;
             for (int px = 0; px < PIXELS; px++) {
@@ -714,7 +736,8 @@ final class WeatherOverlay {
         }
         Bitmap bmp = Bitmap.createBitmap(PIXELS, PIXELS, Bitmap.Config.ARGB_8888);
         bmp.setPixels(pxBuf, 0, PIXELS, 0, 0, PIXELS, PIXELS);
-        return new Overlay(layerId, fx0, fy0, fx1, fy1, bmp, grid, dirs, System.currentTimeMillis(), zoom);
+        return new Overlay(layerId, fx0, fy0, fx1, fy1, bmp, grid, dirs,
+                System.currentTimeMillis(), zoom, gridFx0, gridFy0, gridFx1, gridFy1);
     }
 
     private static double bilinearSample(double[][] grid, float gx, float gy) {
