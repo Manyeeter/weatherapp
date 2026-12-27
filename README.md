@@ -8,8 +8,8 @@ dependencies and needs no API keys.
 Get the latest signed APK from the
 [Releases page](https://github.com/Manyeeter/weatherapp/releases/latest).
 
-Direct link for version 1.5:
-[WeatherApp-1.5.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.5.apk)
+Direct link for version 1.5.1:
+[WeatherApp-1.5.1.apk](https://github.com/Manyeeter/weatherapp/releases/latest/download/WeatherApp-1.5.1.apk)
 
 Requirements: Android 8.0 (API 26) or newer. The APK is signed, so it installs on any supported
 phone or tablet.

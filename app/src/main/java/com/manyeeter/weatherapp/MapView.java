@@ -293,7 +293,7 @@ public class MapView extends View {
         else { double sh = Math.floor(fx0); fx0 -= sh; fx1 -= sh; }
         fy0 = Math.max(0.0, fy0 - dy);
         fy1 = Math.min(1.0, fy1 + dy);
-        if (fx1 - fx0 < 0.005 || fy1 - fy0 < 0.005) return null;
+        if (fx1 <= fx0 || fy1 <= fy0) return null;
         return new float[]{(float) fx0, (float) fy0, (float) fx1, (float) fy1};
     }
 
